@@ -80,7 +80,9 @@ public class CompetitionController {
     @GetMapping("/competitions/{id}")
     public Result<Competition> getCompetition(@PathVariable Long id, Authentication auth) {
         Competition c = competitionMapper.selectById(id);
-        if (c == null) return Result.success(null);
+        // 不存在的资源不能返回 200 + null：前端会把 null 当成"数据加载中"或直接渲染空白页。
+        // 按统一响应体返回业务 404，由 request 拦截器给出可读提示。
+        if (c == null) return Result.error(404, "竞赛不存在或已下线");
         CompetitionRegistrationLink.apply(c);
         String majorName = resolveMajorName(null, auth);
         if (!majorName.isEmpty()) markMatch(c, majorName);

@@ -39,6 +39,11 @@ public class ProfileController {
     public Result<Map<String, Object>> saveProfile(Authentication auth,
                                                    @RequestBody StudentProfile profile) {
         Long userId = (Long) auth.getPrincipal();
+        // 校验专业 ID：接受不存在的专业会让后续画像 / 规划 / 课程地图 / Agent 工具
+        // 都拿到空专业数据而静默降级，因此在这里直接拒绝并返回明确的业务提示。
+        if (profile.getMajorId() == null || majorMapper.selectById(profile.getMajorId()) == null) {
+            return Result.error(400, "所选专业不存在，请重新选择");
+        }
         StudentProfile saved = profileService.saveProfile(userId, profile);
         return Result.success("档案保存成功", toProfileMap(saved));
     }

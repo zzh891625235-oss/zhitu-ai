@@ -26,7 +26,9 @@ import static org.assertj.core.api.Assertions.assertThat;
  */
 class CompetitionRegistrationLinkTest {
 
-    private static final LocalDate TODAY = LocalDate.of(2026, 11, 10);
+    // 与 CompetitionRegistrationLink.apply / decorate 内部的 LocalDate.now() 保持同一基准，
+    // 避免固定日期随着时间推移让「报名中」的断言失效（曾因此出现 2 个失败用例）。
+    private static final LocalDate TODAY = LocalDate.now();
 
     @Test
     void onlinePortalsPointToRealRegistrationSystems() {

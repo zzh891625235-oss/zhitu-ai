@@ -15,6 +15,9 @@ import java.util.*;
 @RequestMapping("/api")
 public class GrowthRecordController {
 
+    private static final Set<String> VALID_RECORD_TYPES = new HashSet<>(Arrays.asList(
+        "PROJECT", "COMPETITION", "CERTIFICATE", "INTERNSHIP", "HONOR"));
+
     private final GrowthRecordMapper growthMapper;
     private final LearningRecordMapper learnMapper;
 
@@ -26,6 +29,10 @@ public class GrowthRecordController {
     /** 添加成长记录 */
     @PostMapping("/growth/record")
     public Result<GrowthRecord> addRecord(Authentication auth, @RequestBody GrowthRecord record) {
+        // 校验记录类型：非法枚举会让成长档案汇总出现无法归类的分组
+        if (record.getRecordType() == null || !VALID_RECORD_TYPES.contains(record.getRecordType())) {
+            return Result.error(400, "不支持的成长记录类型：" + record.getRecordType());
+        }
         record.setUserId((Long) auth.getPrincipal());
         growthMapper.insert(record);
         return Result.success("添加成功", record);

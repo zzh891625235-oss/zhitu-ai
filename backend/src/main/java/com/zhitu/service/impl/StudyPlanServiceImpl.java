@@ -96,15 +96,31 @@ public class StudyPlanServiceImpl implements StudyPlanService {
 
     @Override
     public Map<String, Object> recordAndAnalyze(Long userId, String content, int minutes, int courseId) {
-        // 保存学习记录
-        LearningRecord record = new LearningRecord();
-        record.setUserId(userId);
-        record.setCourseId((long) courseId);
-        record.setStudyMinutes(minutes);
-        record.setNotes(content);
-        record.setStatus("IN_PROGRESS");
-        record.setProgress(minutes > 60 ? 50 : 25);
-        recordMapper.insert(record);
+        // 保存学习记录。learning_record 上有唯一键 (user_id, course_id)，
+        // 同一学生对同一课程多次打卡时直接 insert 会抛 DuplicateKeyException（表现为 500）。
+        // 这里改为「存在则累加时长并更新内容，不存在才插入」，保证打卡可重复执行。
+        LearningRecord existing = recordMapper.selectOne(
+            new LambdaQueryWrapper<LearningRecord>()
+                .eq(LearningRecord::getUserId, userId)
+                .eq(LearningRecord::getCourseId, (long) courseId)
+                .last("LIMIT 1"));
+        if (existing == null) {
+            LearningRecord record = new LearningRecord();
+            record.setUserId(userId);
+            record.setCourseId((long) courseId);
+            record.setStudyMinutes(minutes);
+            record.setNotes(content);
+            record.setStatus("IN_PROGRESS");
+            record.setProgress(minutes > 60 ? 50 : 25);
+            recordMapper.insert(record);
+        } else {
+            int accumulated = (existing.getStudyMinutes() == null ? 0 : existing.getStudyMinutes()) + minutes;
+            existing.setStudyMinutes(accumulated);
+            existing.setNotes(content);
+            existing.setStatus("IN_PROGRESS");
+            existing.setProgress(accumulated > 60 ? 50 : 25);
+            recordMapper.updateById(existing);
+        }
 
         // 获取最新记录统计
         List<LearningRecord> records = recordMapper.selectList(

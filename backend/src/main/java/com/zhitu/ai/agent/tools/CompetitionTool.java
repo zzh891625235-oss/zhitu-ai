@@ -112,7 +112,12 @@ public class CompetitionTool extends JsonTool {
             }
             out.put("recommendationSource", "平台推荐引擎（含匹配度评分、理由与报名入口）");
             out.put("competitions", picked.subList(0, Math.min(limit, picked.size())));
-            out.put("total", countMatched(userId));
+            // total 表示「本次筛选后命中的候选场数」。带 keyword 二次筛选时若仍上报全库
+            // 对口总数，会出现列表为空而 total>0 的口径矛盾，模型也可能据此说出错误场数。
+            out.put("total", keyword.isEmpty() ? countMatched(userId) : picked.size());
+            if (!keyword.isEmpty() && picked.isEmpty()) {
+                out.put("hint", "关键词「" + keyword + "」在推荐结果中没有匹配项，请勿改荐其它赛事");
+            }
         } else {
             // ---- 兜底：档案未填写时，按专业做全库粗筛 ----
             out.put("recommendationSource", "全库专业粗筛（档案未填写，精度较低）");
