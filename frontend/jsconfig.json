@@ -1,0 +1,23 @@
+{
+  // 渐进式类型约束（JSDoc + IDE 静态检查），不改变任何构建产物：
+  // vite build 不读取 checkJs，本配置只影响编辑器补全与类型提示。
+  //
+  // 策略：全站保持 checkJs:false，避免一次性给未标注的 49 个源码文件引入报错；
+  //      已补齐 JSDoc 的模块可在文件首行加 `// @ts-check` 逐个开启检查，
+  //      由 IDE 对 @param / @returns 声明做一致性校验，实现"渐进式"引入类型约束。
+  "compilerOptions": {
+    "target": "ES2020",
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "lib": ["ES2020", "DOM", "DOM.Iterable"],
+    "allowJs": true,
+    "checkJs": false,
+    "noEmit": true,
+    "skipLibCheck": true,
+    "resolveJsonModule": true,
+    "baseUrl": ".",
+    "types": []
+  },
+  "include": ["src/**/*.js", "src/**/*.vue", "vite.config.js"],
+  "exclude": ["node_modules", "dist"]
+}

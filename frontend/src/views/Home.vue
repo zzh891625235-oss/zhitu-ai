@@ -4,8 +4,8 @@
     <div class="ai-guide" v-if="aiConfigured === false">
       <el-icon :size="16"><InfoFilled /></el-icon>
       <div class="ag-text">
-        <b>当前是「规则模板模式」</b>
-        <span>内容按你的专业方向生成，但不够个性化。配置 AI API Key 后，可获得针对你个人情况的深度分析。</span>
+        <b>智能引擎运行中 · 规则编排模式</b>
+        <span>无需 API Key，Agent 已通过 9 个只读工具真实查询档案、课程、竞赛与打卡数据；配置 API Key 后可升级为大模型深度推理。</span>
       </div>
       <el-button type="primary" size="small" @click="$router.push('/home/settings')">去配置</el-button>
     </div>
@@ -117,7 +117,7 @@ function renderRadar(){
 
 <style scoped>
 .dashboard{display:flex;flex-direction:column;gap:24px}
-.ai-guide{display:flex;align-items:center;gap:12px;padding:12px 16px;border-radius:var(--radius);background:rgba(245,165,36,.08);border:1px solid rgba(245,165,36,.2);color:#F5C97A}
+.ai-guide{display:flex;align-items:center;gap:12px;padding:12px 16px;border-radius:var(--radius);background:rgba(139,195,74,.07);border:1px solid rgba(139,195,74,.22);color:#A5D66F}
 .ai-guide .ag-text{display:flex;flex-direction:column;gap:3px;flex:1}
 .ai-guide b{font-weight:600;font-size:13px}
 .ai-guide span{color:var(--mist);font-size:12.5px;line-height:1.5}

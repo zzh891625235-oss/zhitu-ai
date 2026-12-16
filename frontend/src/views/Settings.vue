@@ -55,7 +55,7 @@
 
       <div class="status-badge" :class="{ active: hasKey }">
         <span class="sb-dot"></span>
-        {{ hasKey ? '已配置个人 API Key' : '未配置 — 当前使用系统离线模式' }}
+        {{ hasKey ? '已配置个人 API Key' : '未配置个人 Key · 规则编排模式（工具调用与 RAG 溯源正常）' }}
       </div>
     </el-card>
 

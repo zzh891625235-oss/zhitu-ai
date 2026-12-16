@@ -13,7 +13,7 @@
       <div class="ai-mode" :class="aiStatus.configured ? 'online' : 'offline'">
         <span class="mode-dot"></span>
         <span v-if="aiStatus.configured">已接入真实大模型 · {{ aiStatus.model }}</span>
-        <span v-else>离线模板模式 · 在「API设置」中填入 Key 即可启用真实大模型</span>
+        <span v-else>规则编排模式 · 工具调用与 RAG 溯源正常，配置 Key 可升级为大模型深度推理</span>
       </div>
     </div>
 
@@ -311,7 +311,7 @@ onMounted(async () => {
   padding: 5px 14px; border-radius: 20px; font-size: 12px;
 }
 .ai-mode.online { background: rgba(102,187,106,.10); color: #66BB6A; }
-.ai-mode.offline { background: rgba(245,165,36,.10); color: #F5C97A; }
+.ai-mode.offline { background: rgba(139,195,74,.09); color: #A5D66F; }
 .mode-dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
 
 .assistant-layout { display: grid; grid-template-columns: 240px 1fr; gap: 20px; margin-bottom: 40px; }
@@ -329,7 +329,7 @@ onMounted(async () => {
 .mode-desc { font-size: 11px; color: var(--text-muted); }
 .mode-tools { margin-top: 8px; text-align: center; }
 
-.chat-panel { background:var(--glass); border-radius: var(--radius-lg); border: 1px solid var(--border); display: flex; flex-direction: column; height: 640px; }
+.chat-panel { background:var(--glass); border-radius: var(--radius-lg); border: 1px solid var(--border); display: flex; flex-direction: column; height: 560px; }
 .chat-header { padding: 16px 20px; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; font-size: 15px; font-weight: 600; }
 
 .chat-messages { flex: 1; overflow-y: auto; padding: 20px; display: flex; flex-direction: column; gap: 16px; }

@@ -3,19 +3,38 @@ import request from '../utils/request'
 // 与后端 ai.read-timeout(120s) 对齐，避免长回答被 axios 的 30s 默认超时掐断
 const AI_TIMEOUT = 120000
 
+/**
+ * 单轮对话（备用链路；前端 AI 助手主页面使用 agentStreamApi）
+ * @param {string} question 用户问题
+ * @param {string} [type] 对话模式
+ * @returns {Promise<object>} 统一响应体 {code,message,data}
+ */
 export function chatApi(question, type = 'GENERAL') {
   return request.post('/ai/chat', { question, type }, { timeout: AI_TIMEOUT })
 }
 
+/**
+ * 读取对话历史
+ * @param {string} [type] 对话模式
+ * @returns {Promise<object>} 统一响应体 {code,message,data}
+ */
 export function getHistoryApi(type = 'GENERAL') {
   return request.get('/ai/chat-history', { params: { type } })
 }
 
+/**
+ * 清空对话历史
+ * @param {string} [type] 对话模式
+ * @returns {Promise<object>} 统一响应体 {code,message,data}
+ */
 export function clearHistoryApi(type = 'GENERAL') {
   return request.delete('/ai/chat-history', { params: { type } })
 }
 
-/** 查询 AI 服务状态：用于区分「真实大模型输出」与「离线模板模式」 */
+/**
+ * 查询 AI 服务状态：用于区分「真实大模型输出」与「离线模板模式」
+ * @returns {Promise<object>} 统一响应体 {code,message,data}
+ */
 export function getAiStatusApi() {
   return request.get('/ai/status')
 }
@@ -30,7 +49,9 @@ export function getAiStatusApi() {
  *
  * @param {string} question 用户问题
  * @param {string} type     对话模式
- * @param {object} handlers { onDelta, onDone, onError }
+ * @param {{onDelta?: function(string):void, onDone?: function(Object):void,
+ *           onError?: function(string):void}} [handlers] 事件回调集合
+ * @returns {Promise<boolean>} 事件流完整消费后返回 true
  */
 export async function streamChatApi(question, type = 'GENERAL', handlers = {}) {
   const { onDelta, onDone, onError } = handlers

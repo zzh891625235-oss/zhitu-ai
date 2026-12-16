@@ -1,13 +1,28 @@
 import request from '../utils/request'
 
+/**
+ * 登录并换取 JWT
+ * @param {string} phone 手机号
+ * @param {string} password 密码
+ * @returns {Promise<object>} 统一响应体，data 含 token / role / nickname
+ */
 export function loginApi(phone, password) {
   return request.post('/auth/login', { phone, password })
 }
 
+/**
+ * 注册新账号
+ * @param {object} data 注册表单（phone / password / nickname）
+ * @returns {Promise<object>} 统一响应体 {code,message,data}
+ */
 export function registerApi(data) {
   return request.post('/auth/register', data)
 }
 
+/**
+ * 读取当前登录用户的基本信息
+ * @returns {Promise<object>} 统一响应体 {code,message,data}
+ */
 export function getUserProfileApi() {
   return request.get('/user/profile')
 }
