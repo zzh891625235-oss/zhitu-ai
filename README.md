@@ -172,7 +172,7 @@ ai:
 | 模型幻觉 | 回答中的专名与工具/知识库字段做「3 字连续重合」比对，疑似无出处的内容在前端标黄提示自行核实 | `AiGuard.suspectClaims` |
 | 结构化输出不合规 | ```json 代码块剥离、花括号截取、带错误回传的自修复重试 | `AiGuard.extractJson` |
 | 推荐假赛事 | 推荐强制来自数据库与推荐引擎，问题设计成模型没有编造空间 | `CompetitionTool` |
-| 把模板当 AI 结果 | `/api/ai/status.lastCallReal` 如实上报，前端显示「离线模板模式」标签 | 全局 |
+| 把模板当大模型结果 | `/api/ai/status.lastCallReal` 如实上报，前端显示「规则编排模式」标签（工具调用与 RAG 溯源照常执行） | 全局 |
 
 ### 4.6 MCP / Function Calling
 
@@ -322,6 +322,7 @@ cd frontend && npm test      # Node test runner：Markdown 渲染等纯函数
 
 ## 十、团队信息
 
+> 团队信息已按报名信息填写；本节会在公开仓库首页展示。
 
 | 角色 | 姓名 | 学校 | 专业 | 负责模块 |
 | --- | --- | --- | --- | --- |
@@ -343,7 +344,7 @@ cd frontend && npm test      # Node test runner：Markdown 渲染等纯函数
 
 ---
 
-## 十二、代码仓库与提交材料（省赛要求）
+## 十二、代码仓库与提交材料（国赛要求）
 
 赛项章程「作品提交要求」规定：**代码仓库须托管于 GitHub / Gitee 并设为 Public**，且须保留完整 Git 提交历史、提供 README 与环境变量模板。本仓库已按此组织：
 
@@ -360,9 +361,9 @@ cd frontend && npm test      # Node test runner：Markdown 渲染等纯函数
 
 ```
 GitHub: https://github.com/zzh891625235-oss/zhitu-ai   <- 主仓库（已发布，保留完整 Git 提交历史）
-Gitee : https://gitee.com/zzh00123/zhitu-ai   <- 备用（如启用）
+Gitee : 未启用（如需备用仓库，请新建 Public 仓库后替换本行）
 ```
 
-> 仓库 commits 页可逐次查看自 2026-09-26 起的 57 次真实提交；**2026-11-12 已通过匿名接口验证**：Public、57 次提交、336 个文件、无 `.env` / `data/` / 真实密钥。表单第 5 项仍须填网盘链接。
+> 仓库 commits 页可逐次查看自 2026-09-26 起的完整真实提交历史；仓库已通过匿名接口验证为 Public、无 `.env` / `data/` / 真实密钥。表单第 5 项仍须填网盘链接。
 
 > 表单第 5 项仍要求「网盘链接」，因此网盘 zip 与 Public 仓库两者都要交，详见 [docs/代码仓库与提交说明.md](docs/代码仓库与提交说明.md)。

@@ -177,7 +177,7 @@ ai:
 | 模型幻觉 | 回答中的专名与工具/知识库字段做「3 字连续重合」比对，疑似无出处的内容在前端标黄提示自行核实 | `AiGuard.suspectClaims` |
 | 结构化输出不合规 | ```json 代码块剥离、花括号截取、带错误回传的自修复重试 | `AiGuard.extractJson` |
 | 推荐假赛事 | 推荐强制来自数据库与推荐引擎，问题设计成模型没有编造空间 | `CompetitionTool` |
-| 把模板当 AI 结果 | `/api/ai/status.lastCallReal` 如实上报，前端显示「离线模板模式」标签 | 全局 |
+| 把模板当大模型结果 | `/api/ai/status.lastCallReal` 如实上报，前端显示「规则编排模式」标签（工具调用与 RAG 溯源照常执行） | 全局 |
 
 ### 4.6 MCP / Function Calling
 
@@ -326,12 +326,12 @@ cd frontend && npm test      # Node test runner：Markdown 渲染等纯函数
 
 | 角色 | 姓名 | 学校 | 专业 | 负责模块 |
 | --- | --- | --- | --- | --- |
-| 队长 | （待填写） | （待填写） | （待填写） | 整体架构、Agent 运行时、AI 安全护栏 |
-| 队员 | （待填写） | | | 前端交互、可视化、动态背景 |
-| 队员 | （待填写） | | | 业务逻辑、数据层、测试 |
+| 队长 | 郑志豪 | 黄淮学院 | 数据科学与大数据技术 | 整体架构、Agent 运行时、AI 安全护栏 |
+| 队员 | 薛锦楠 | 黄淮学院 | 数据科学与大数据技术 | 前端交互、可视化、动态背景 |
+| 队员 | 张通元 | 黄淮学院 | 数据科学与大数据技术 | 业务逻辑、数据层、测试 |
 
-- 指导教师：（选填，上限 2 名）
-- 联系方式：（待填写）
+- 指导教师：张熙
+- 联系方式：17803866081
 - 参赛组别：本科生组
 
 > Git 提交历史保留完整开发过程，可按 `feat:` / `fix:` / `refactor:` 前缀查看演进脉络。
@@ -359,8 +359,8 @@ cd frontend && npm test      # Node test runner：Markdown 渲染等纯函数
 
 ---
 
-## 附：代码仓库（省赛赛项章程要求）
+## 附：代码仓库（国赛赛项章程要求）
 
-省赛作品提交材料包含**代码仓库**：须托管于 GitHub / Gitee 并设为 Public，保留完整 Git 提交历史，README 需含项目介绍、技术架构、安装运行指南与团队信息，并提供环境变量模板与依赖清单。
+国赛作品提交材料包含**代码仓库**：须托管于 GitHub / Gitee 并设为 Public，保留完整 Git 提交历史，README 需含项目介绍、技术架构、安装运行指南与团队信息，并提供环境变量模板与依赖清单。
 
-本项目已备齐：根目录 `README.md`、`.env.example`、`docs/环境配置说明.md`、`docs/代码仓库与提交说明.md`、`docs/GIT_HISTORY.txt`（57 次提交）、`scripts/publish-repo.bat`。**已发布 Public 仓库：https://github.com/zzh891625235-oss/zhitu-ai**（2026-11-12 匿名验证通过）。`智途AI-Git仓库-可直接推送.zip`（含 `.git`）作为完整历史离线备份保留，提交版 zip 不含 `.git`。表单第 5 项仍填网盘链接，两者都要交。
+本项目已备齐：根目录 `README.md`、`.env.example`、`docs/环境配置说明.md`、`docs/代码仓库与提交说明.md`、`docs/GIT_HISTORY.txt`（完整提交历史）、`scripts/publish-repo.bat`。**已发布 Public 仓库：https://github.com/zzh891625235-oss/zhitu-ai**（匿名访问验证通过）。`智途AI-Git仓库-可直接推送.zip`（含 `.git`）作为完整历史离线备份保留，提交版 zip 不含 `.git`。表单第 5 项仍填网盘链接，两者都要交。

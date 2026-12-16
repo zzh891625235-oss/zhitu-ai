@@ -79,7 +79,7 @@ export DB_USERNAME=root DB_PASSWORD=你的密码
 ## 三、Docker Compose 部署
 
 ```bash
-# 可选：先准备 .env 配置真实 AI Key（不配也能跑，走离线模板模式）
+# 可选：先准备 .env 配置真实 AI Key（不配也能跑，走规则编排模式）
 cp .env.example .env
 
 docker compose up -d --build
@@ -136,7 +136,7 @@ mock 服务会按 system 提示词判断业务类型，返回**结构完全正�
 判断依据：所有 mock 返回内容都带 `[MOCK-AI]` 前缀。
 
 - 看到 `[MOCK-AI]` → 说明请求真实走完了 HTTP 与流式解析链路
-- 没看到 → 说明走了离线模板（降级路径）
+- 没看到 → 说明走了规则编排（降级路径）
 
 也可以直接查接口：
 
@@ -193,7 +193,7 @@ cd frontend && npm test
 | **执行 `data.sql` 报 `Unknown column 'xxx' in 'field list'`** | 你的数据库是**旧结构**（用更早的脚本或手工建的）。`schema.sql` 末尾已内置幂等迁移：会自动补齐缺失的列，并补建唯一索引（补齐前会先去重），直接重新运行 `init-db` 即可。若仍失败，用 `init-db.ps1 -Reset`（或 `init-db.bat -Reset`）删库重建 |
 | 重复执行后数据翻倍 | 同上原因——旧表缺少唯一键导致 `ON DUPLICATE KEY UPDATE` 失效。重新运行一次 `init-db` 即可补上唯一索引并去重 |
 | 页面提示「请先完成档案初始化」 | 正常业务提示，去 `/init` 完善档案即可 |
-| 所有 AI 结果都不带个性化 | 检查是否处于离线模板模式：看 AI 助手顶部的模式徽章，或查 `/api/ai/status` |
+| 所有 AI 结果都不带个性化 | 检查是否处于规则编排模式：看 AI 助手顶部的模式徽章，或查 `/api/ai/status`；配置 Key 后可升级为大模型深度推理 |
 | 流式对话变成一次性返回 | 反向代理的缓冲没关（nginx 需 `proxy_buffering off`） |
 | 刷新深层路由出现 404 | SPA 路由回退缺失（nginx 需 `try_files ... /index.html`） |
 | 「API 设置」保存报错 | 检查 `user_settings` 表是否存在，执行 `database/schema.sql` |
