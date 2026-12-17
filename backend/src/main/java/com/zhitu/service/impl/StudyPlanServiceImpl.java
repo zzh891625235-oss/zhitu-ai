@@ -47,9 +47,11 @@ public class StudyPlanServiceImpl implements StudyPlanService {
                 .orderByDesc(LearningRecord::getCreatedAt)
                 .last("LIMIT 10"));
 
-        // 清除旧计划
+        // 清除旧计划：连同「今天及以后」的旧计划一起删除。
+        // 旧写法只删 planDate < today，重复点击「重新规划」会把新计划叠加到旧计划上，
+        // 页面刷新后同一天出现多份计划（实测重复几次后 7 天变成 35 条）。
         planMapper.delete(new LambdaQueryWrapper<StudyPlan>()
-            .eq(StudyPlan::getUserId, userId).lt(StudyPlan::getPlanDate, LocalDate.now()));
+            .eq(StudyPlan::getUserId, userId).ge(StudyPlan::getPlanDate, LocalDate.now()));
 
         try {
             String prompt = buildPrompt();
@@ -62,14 +64,17 @@ public class StudyPlanServiceImpl implements StudyPlanService {
             // AI 降级时返回离线模板文本，extractJson 会退化成 "[]"，
             // 这里校验后走规则模板，避免学习计划页空白
             if (plans.isEmpty() || plans.get(0).get("task") == null) {
-                return buildFallbackPlan(profile, recentRecords, days, userId);
+                buildFallbackPlan(profile, recentRecords, days, userId);
+            } else {
+                savePlans(userId, plans);
             }
-
-            // 保存到数据库
-            savePlans(userId, plans);
-            return plans;
+            // 对外统一返回展示结构（date/content/completed），
+            // 与 GET /study-plan 保持一致；AI 原始字段是 day/course/task/duration，
+            // 直接返回会让前端把 date 解析成 Invalid Date，显示成 NaN/NaN。
+            return getCurrentPlan(userId);
         } catch (Exception e) {
-            return buildFallbackPlan(profile, recentRecords, days, userId);
+            buildFallbackPlan(profile, recentRecords, days, userId);
+            return getCurrentPlan(userId);
         }
     }
 
@@ -240,12 +245,28 @@ public class StudyPlanServiceImpl implements StudyPlanService {
         for (Map<String, Object> p : plans) {
             StudyPlan sp = new StudyPlan();
             sp.setUserId(userId);
-            int dayOffset = ((Number) p.getOrDefault("day", 0)).intValue();
+            int dayOffset = toDayOffset(p.get("day"));
             sp.setPlanDate(today.plusDays(dayOffset - 1));
-            sp.setContent(p.getOrDefault("task", "").toString());
+            Object task = p.get("task");
+            sp.setContent(task == null ? "" : String.valueOf(task));
             sp.setIsCompleted(0);
             planMapper.insert(sp);
         }
+    }
+
+    /** 宽松解析 AI 返回的 day（可能是数字、字符串或缺失），统一落到第 1 天及以后 */
+    private int toDayOffset(Object day) {
+        int d = 0;
+        if (day instanceof Number) {
+            d = ((Number) day).intValue();
+        } else if (day != null) {
+            try {
+                d = Integer.parseInt(String.valueOf(day).trim());
+            } catch (NumberFormatException ignored) {
+                // 保留默认值 1
+            }
+        }
+        return d < 1 ? 1 : d;
     }
 
     private List<Map<String, Object>> buildFallbackPlan(StudentProfile p, List<LearningRecord> records, int days, Long userId) {
