@@ -152,7 +152,7 @@ curl -s http://localhost:8080/api/ai/status -H "Authorization: Bearer $TOKEN"
 ## 五、运行测试
 
 ```bash
-# 后端：138 个单元测试
+# 后端：145 个单元测试
 cd backend && mvn test
 
 # 前端：12 个单元测试（用 Node 内置测试运行器，无需额外依赖）
@@ -167,6 +167,7 @@ cd frontend && npm test
 | `PasswordUtilsTest` | BCrypt 加盐；**并校验 `data.sql` 里的演示账号哈希确实对应 `123456`** |
 | `JwtUtilsTest` | Token 解析、角色读取、旧 Token 无角色时的兜底、篡改与过期必须被拒 |
 | `DeepSeekProviderTest` | Key 优先级、占位 Key 不算已配置、连不上时必须如实标记为「非真实 AI」 |
+| `NotificationServiceRelevanceTest` | 通知按当前专业生成：物理专业不出现蓝桥杯 / 数据结构 / 算法能力，无对口竞赛不推送，同标题通知不堆积 |
 | `markdown.test.mjs` | 表格/代码块/列表渲染；**渲染前必须做 HTML 转义（XSS 防护）** |
 
 ---

@@ -29,3 +29,21 @@ hr { border: none; border-top: 1px solid #d8e2d2; margin: 10pt 0; }
 .pagebreak { page-break-before: always; }
 a { color: #4a7a1f; text-decoration: none; }
 .no-break { page-break-before: auto; }
+
+/* 打印 / 导出 PDF 时的紧凑排版：控制在 30 页以内，屏幕浏览不受影响 */
+@media print {
+  @page { size: A4; margin: 11mm 11mm; }
+  body { font-size: 9pt; line-height: 1.45; }
+  h1 { font-size: 15.5pt; margin: 0 0 8pt; padding-bottom: 4pt; }
+  h2 { font-size: 11.5pt; margin: 8pt 0 3pt; }
+  h3 { font-size: 10pt; margin: 6pt 0 2pt; }
+  p { margin: 3pt 0; }
+  ul, ol { margin: 3pt 0 3pt 13pt; }
+  li { margin: 1pt 0; }
+  table { font-size: 8pt; margin: 4pt 0; }
+  th, td { padding: 1.8pt 3pt; }
+  pre { font-size: 7.6pt; line-height: 1.33; margin: 4pt 0; padding: 5pt 8pt; }
+  code { font-size: 8.2pt; }
+  blockquote { margin: 4pt 0; padding: 4pt 8pt; }
+  hr { margin: 6pt 0; }
+}
