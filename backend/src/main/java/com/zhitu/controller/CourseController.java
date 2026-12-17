@@ -39,6 +39,16 @@ public class CourseController {
                 .eq(Course::getMajorId, majorId)
                 .orderByAsc(Course::getSortOrder));
 
+        // 通识课（英语 / 思政 / 体育 / 计算机应用基础 / 大学语文 / 毕业设计等）铺给了所有专业，
+        // 且 sort_order 与专业课相同；直接按 sort_order 排序会让打卡下拉里通识课与专业课
+        // 交错出现，学生第一眼看到的全是"与专业无关"的公共课。
+        // 这里统一把专业课程排在前面、通识课排在后面，再按 sort_order 排序。
+        courses = new ArrayList<>(courses);
+        courses.sort(Comparator
+            .comparingInt((Course c) -> isGeneralCourse(c.getCategory()) ? 1 : 0)
+            .thenComparingInt(c -> c.getSortOrder() == null ? Integer.MAX_VALUE : c.getSortOrder())
+            .thenComparingLong(c -> c.getId() == null ? 0L : c.getId()));
+
         // 获取用户学习记录
         List<LearningRecord> records = recordMapper.selectList(
             new LambdaQueryWrapper<LearningRecord>().eq(LearningRecord::getUserId, userId));
@@ -100,6 +110,12 @@ public class CourseController {
             recordMapper.updateById(record);
         }
         return Result.success("进度更新成功");
+    }
+
+    /** 通识 / 综合实践类课程：所有专业共有，排在专业课程之后 */
+    private boolean isGeneralCourse(String category) {
+        if (category == null) return false;
+        return category.startsWith("通识") || "综合实践".equals(category);
     }
 
     /** 宽松地把请求体中的值转成 int，避免前端传 null 或字符串时抛 ClassCastException */

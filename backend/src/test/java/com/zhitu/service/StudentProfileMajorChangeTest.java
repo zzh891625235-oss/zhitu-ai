@@ -2,10 +2,15 @@ package com.zhitu.service;
 
 import com.zhitu.ai.AIService;
 import com.zhitu.entity.StudentProfile;
+import com.zhitu.mapper.AiChatMapper;
 import com.zhitu.mapper.AiPlanMapper;
+import com.zhitu.mapper.GrowthRecordMapper;
 import com.zhitu.mapper.LearningRecordMapper;
 import com.zhitu.mapper.MajorMapper;
+import com.zhitu.mapper.NotificationMapper;
+import com.zhitu.mapper.ResumeMapper;
 import com.zhitu.mapper.StudentProfileMapper;
+import com.zhitu.mapper.StudyCheckinMapper;
 import com.zhitu.mapper.StudyPlanMapper;
 import com.zhitu.mapper.UserMapper;
 import com.zhitu.service.impl.StudentProfileServiceImpl;
@@ -23,8 +28,8 @@ import static org.mockito.Mockito.when;
  * 验证「换专业」会清空所有依赖旧专业的已生成数据。
  *
  * 真实故障：换专业只更新 student_profile 一行，画像(ai_portrait)、四年规划(ai_plan)、
- * 未来学习计划(study_plan)、旧专业课程打卡(learning_record) 全部残留，
- * 用户回到首页/规划页/学习页看到的还是旧专业的内容。
+ * 学习计划(study_plan)、打卡记录、简历(resume)、成长档案(growth_record)、AI 对话、
+ * 站内通知全部残留，用户换专业后看到的还是旧专业的内容。
  */
 class StudentProfileMajorChangeTest {
 
@@ -32,6 +37,11 @@ class StudentProfileMajorChangeTest {
     private AiPlanMapper aiPlanMapper;
     private StudyPlanMapper studyPlanMapper;
     private LearningRecordMapper learningRecordMapper;
+    private StudyCheckinMapper studyCheckinMapper;
+    private ResumeMapper resumeMapper;
+    private GrowthRecordMapper growthRecordMapper;
+    private AiChatMapper aiChatMapper;
+    private NotificationMapper notificationMapper;
     private MajorMapper majorMapper;
     private StudentProfileServiceImpl service;
 
@@ -43,10 +53,16 @@ class StudentProfileMajorChangeTest {
         aiPlanMapper = mock(AiPlanMapper.class);
         studyPlanMapper = mock(StudyPlanMapper.class);
         learningRecordMapper = mock(LearningRecordMapper.class);
+        studyCheckinMapper = mock(StudyCheckinMapper.class);
+        resumeMapper = mock(ResumeMapper.class);
+        growthRecordMapper = mock(GrowthRecordMapper.class);
+        aiChatMapper = mock(AiChatMapper.class);
+        notificationMapper = mock(NotificationMapper.class);
         AIService aiService = mock(AIService.class);
 
         service = new StudentProfileServiceImpl(profileMapper, userMapper, majorMapper,
-            aiPlanMapper, studyPlanMapper, learningRecordMapper, aiService);
+            aiPlanMapper, studyPlanMapper, learningRecordMapper, studyCheckinMapper,
+            resumeMapper, growthRecordMapper, aiChatMapper, notificationMapper, aiService);
 
         when(majorMapper.selectById(any())).thenReturn(null);
     }
@@ -78,10 +94,15 @@ class StudentProfileMajorChangeTest {
 
         // 画像必须被显式置 null（updateById 会跳过 null，所以走 update + wrapper）
         verify(profileMapper).update(isNull(), any());
-        // 四年规划、未来学习计划、旧专业打卡记录都要删
+        // 四年规划、学习计划、学习记录、打卡流水、简历、成长档案、AI 对话、通知都要删
         verify(aiPlanMapper).delete(any());
         verify(studyPlanMapper).delete(any());
         verify(learningRecordMapper).delete(any());
+        verify(studyCheckinMapper).delete(any());
+        verify(resumeMapper).delete(any());
+        verify(growthRecordMapper).delete(any());
+        verify(aiChatMapper).delete(any());
+        verify(notificationMapper).delete(any());
     }
 
     @Test
@@ -94,6 +115,11 @@ class StudentProfileMajorChangeTest {
         verify(aiPlanMapper, never()).delete(any());
         verify(studyPlanMapper, never()).delete(any());
         verify(learningRecordMapper, never()).delete(any());
+        verify(studyCheckinMapper, never()).delete(any());
+        verify(resumeMapper, never()).delete(any());
+        verify(growthRecordMapper, never()).delete(any());
+        verify(aiChatMapper, never()).delete(any());
+        verify(notificationMapper, never()).delete(any());
     }
 
     @Test
@@ -104,5 +130,7 @@ class StudentProfileMajorChangeTest {
 
         verify(aiPlanMapper, never()).delete(any());
         verify(learningRecordMapper, never()).delete(any());
+        verify(resumeMapper, never()).delete(any());
+        verify(growthRecordMapper, never()).delete(any());
     }
 }

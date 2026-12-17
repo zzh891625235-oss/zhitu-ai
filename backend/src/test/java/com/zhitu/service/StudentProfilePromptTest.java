@@ -3,10 +3,15 @@ package com.zhitu.service;
 import com.zhitu.ai.AIService;
 import com.zhitu.entity.StudentProfile;
 import com.zhitu.entity.User;
+import com.zhitu.mapper.AiChatMapper;
 import com.zhitu.mapper.AiPlanMapper;
+import com.zhitu.mapper.GrowthRecordMapper;
 import com.zhitu.mapper.LearningRecordMapper;
 import com.zhitu.mapper.MajorMapper;
+import com.zhitu.mapper.NotificationMapper;
+import com.zhitu.mapper.ResumeMapper;
 import com.zhitu.mapper.StudentProfileMapper;
+import com.zhitu.mapper.StudyCheckinMapper;
 import com.zhitu.mapper.StudyPlanMapper;
 import com.zhitu.mapper.UserMapper;
 import com.zhitu.service.impl.StudentProfileServiceImpl;
@@ -36,6 +41,11 @@ class StudentProfilePromptTest {
             mock(AiPlanMapper.class),
             mock(StudyPlanMapper.class),
             mock(LearningRecordMapper.class),
+            mock(StudyCheckinMapper.class),
+            mock(ResumeMapper.class),
+            mock(GrowthRecordMapper.class),
+            mock(AiChatMapper.class),
+            mock(NotificationMapper.class),
             mock(AIService.class));
     }
 

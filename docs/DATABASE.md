@@ -104,9 +104,11 @@ competition                     （独立字典表，通过 suitable_major 与�
 
 唯一索引 `uk_course_major_name (major_id, name)` 保证重复执行种子脚本不会插入重复课程。
 
-当前共 **约 3950 条课程**：`scripts/course-templates.mjs` 定义 18 个专业方向的课程模板
-（每方向 11~13 门），`scripts/gen-courses.mjs` 读取后端 `MajorDirection.java` 的方向正则，
-把模板铺到匹配该方向的每个专业上，再叠加 10 门通识课。
+当前共 **约 3950 条课程**：`scripts/course-templates.mjs` 定义 19 个专业方向的课程模板
+（每方向 11~14 门），其中理学 17 个专业再按 `MAJOR_COURSES` 细分为数学 / 物理 / 化学 / 生物 /
+天文 / 地学 / 心理 / 统计 8 组独立课程模板（避免物理专业拿到无机化学、细胞生物学）。
+`scripts/gen-courses.mjs` 读取后端 `MajorDirection.java` 的方向正则，把模板铺到匹配该方向的
+每个专业上，再叠加 10 门通识课，并同步生成 `db/course-seed-h2.sql` 供老库启动时幂等刷新。
 
 > **为什么用生成器而不是手写 175 份课程表**：专业与方向的映射规则只应该有一处定义
 > （`MajorDirection.java`）。生成器与后端共用同一份正则，避免两边漂移。

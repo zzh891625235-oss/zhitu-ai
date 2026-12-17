@@ -7,16 +7,26 @@ import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.zhitu.ai.AIService;
 import com.zhitu.ai.MajorDirection;
+import com.zhitu.entity.AiChat;
 import com.zhitu.entity.AiPlan;
+import com.zhitu.entity.GrowthRecord;
 import com.zhitu.entity.LearningRecord;
 import com.zhitu.entity.Major;
+import com.zhitu.entity.Notification;
+import com.zhitu.entity.Resume;
 import com.zhitu.entity.StudentProfile;
+import com.zhitu.entity.StudyCheckin;
 import com.zhitu.entity.StudyPlan;
 import com.zhitu.entity.User;
+import com.zhitu.mapper.AiChatMapper;
 import com.zhitu.mapper.AiPlanMapper;
+import com.zhitu.mapper.GrowthRecordMapper;
 import com.zhitu.mapper.LearningRecordMapper;
 import com.zhitu.mapper.MajorMapper;
+import com.zhitu.mapper.NotificationMapper;
+import com.zhitu.mapper.ResumeMapper;
 import com.zhitu.mapper.StudentProfileMapper;
+import com.zhitu.mapper.StudyCheckinMapper;
 import com.zhitu.mapper.StudyPlanMapper;
 import com.zhitu.mapper.UserMapper;
 import com.zhitu.service.StudentProfileService;
@@ -38,6 +48,11 @@ public class StudentProfileServiceImpl implements StudentProfileService {
     private final AiPlanMapper aiPlanMapper;
     private final StudyPlanMapper studyPlanMapper;
     private final LearningRecordMapper learningRecordMapper;
+    private final StudyCheckinMapper studyCheckinMapper;
+    private final ResumeMapper resumeMapper;
+    private final GrowthRecordMapper growthRecordMapper;
+    private final AiChatMapper aiChatMapper;
+    private final NotificationMapper notificationMapper;
     private final AIService aiService;
     private final ObjectMapper objectMapper = new ObjectMapper();
 
@@ -47,6 +62,11 @@ public class StudentProfileServiceImpl implements StudentProfileService {
                                       AiPlanMapper aiPlanMapper,
                                       StudyPlanMapper studyPlanMapper,
                                       LearningRecordMapper learningRecordMapper,
+                                      StudyCheckinMapper studyCheckinMapper,
+                                      ResumeMapper resumeMapper,
+                                      GrowthRecordMapper growthRecordMapper,
+                                      AiChatMapper aiChatMapper,
+                                      NotificationMapper notificationMapper,
                                       AIService aiService) {
         this.profileMapper = profileMapper;
         this.userMapper = userMapper;
@@ -54,6 +74,11 @@ public class StudentProfileServiceImpl implements StudentProfileService {
         this.aiPlanMapper = aiPlanMapper;
         this.studyPlanMapper = studyPlanMapper;
         this.learningRecordMapper = learningRecordMapper;
+        this.studyCheckinMapper = studyCheckinMapper;
+        this.resumeMapper = resumeMapper;
+        this.growthRecordMapper = growthRecordMapper;
+        this.aiChatMapper = aiChatMapper;
+        this.notificationMapper = notificationMapper;
         this.aiService = aiService;
     }
 
@@ -91,14 +116,19 @@ public class StudentProfileServiceImpl implements StudentProfileService {
     }
 
     /**
-     * 换专业时清理所有「依赖专业」的已生成数据：
-     * AI 画像、四年规划、未来的学习计划、旧专业课程的打卡记录。
+     * 换专业时清理所有「依赖专业 / 属于旧专业人设」的已生成数据：
+     * AI 画像、四年规划、全部学习计划、学习记录与打卡流水、简历、成长档案、
+     * AI 对话历史、站内通知。
      *
-     * 注意两点：
-     * 1. aiPortrait 不能用 updateById 置 null（MyBatis-Plus 默认跳过 null 字段），
-     *    必须用 LambdaUpdateWrapper 显式 set null 才能真正清空；
-     * 2. 学习记录只清旧专业课程的打卡（LearningRecord），不动成长档案（GrowthRecord，
-     *    证书/语音/成就等），那些是学生的历史成果，换了专业也仍然有效。
+     * 为什么连成长档案、简历、对话历史、通知一起清：
+     * 这些内容都可能是按旧专业生成的（如计算机专业的「蓝桥杯」「后端实习」简历、
+     * 「数据结构」学习计划通知）。只清画像和规划，学生在简历、成长档案、助手历史里
+     * 仍会看到旧专业的残留，等于换专业没换干净。更换专业属于低频、需用户明确确认
+     * 的操作（前端有二次确认弹窗），因此这里统一重置，由学生在新专业下重新生成。
+     *
+     * 注意：aiPortrait 不能用 updateById 置 null（MyBatis-Plus 默认跳过 null 字段），
+     * 必须用 UpdateWrapper 显式 set null 才能真正清空；其余表按 user_id 直接删除。
+     * 每张表单独 try/catch，某一张表清理失败不影响其它表，也不阻断档案保存。
      */
     private void resetMajorDerivedData(Long userId) {
         try {
@@ -113,19 +143,42 @@ public class StudentProfileServiceImpl implements StudentProfileService {
         }
         try {
             aiPlanMapper.delete(new LambdaQueryWrapper<AiPlan>()
-                .eq(AiPlan::getUserId, userId)
-                .eq(AiPlan::getPlanType, "FOUR_YEAR"));
+                .eq(AiPlan::getUserId, userId));
         } catch (Exception ignored) {
         }
         try {
             studyPlanMapper.delete(new LambdaQueryWrapper<StudyPlan>()
-                .eq(StudyPlan::getUserId, userId)
-                .ge(StudyPlan::getPlanDate, LocalDate.now()));
+                .eq(StudyPlan::getUserId, userId));
         } catch (Exception ignored) {
         }
         try {
             learningRecordMapper.delete(new LambdaQueryWrapper<LearningRecord>()
                 .eq(LearningRecord::getUserId, userId));
+        } catch (Exception ignored) {
+        }
+        try {
+            studyCheckinMapper.delete(new LambdaQueryWrapper<StudyCheckin>()
+                .eq(StudyCheckin::getUserId, userId));
+        } catch (Exception ignored) {
+        }
+        try {
+            resumeMapper.delete(new LambdaQueryWrapper<Resume>()
+                .eq(Resume::getUserId, userId));
+        } catch (Exception ignored) {
+        }
+        try {
+            growthRecordMapper.delete(new LambdaQueryWrapper<GrowthRecord>()
+                .eq(GrowthRecord::getUserId, userId));
+        } catch (Exception ignored) {
+        }
+        try {
+            aiChatMapper.delete(new LambdaQueryWrapper<AiChat>()
+                .eq(AiChat::getUserId, userId));
+        } catch (Exception ignored) {
+        }
+        try {
+            notificationMapper.delete(new LambdaQueryWrapper<Notification>()
+                .eq(Notification::getUserId, userId));
         } catch (Exception ignored) {
         }
     }

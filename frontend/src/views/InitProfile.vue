@@ -81,11 +81,13 @@
 </template>
 
 <script setup>
-import { ref,reactive,computed,watch,onMounted } from 'vue'; import { useRouter,useRoute } from 'vue-router'; import { ElMessage } from 'element-plus'; import { Check,InfoFilled } from '@element-plus/icons-vue'; import AppBackground from '../components/AppBackground.vue'; import { saveProfileApi,generatePortraitApi,getProfileApi } from '../api/profile'; import { generatePlanApi } from '../api/plan'; import { getMajorsApi } from '../api/major'; import { universities } from '../data/universities'; import { resolveSkillTemplate,LEVEL_OPTIONS } from '../data/skillTemplates'
+import { ref,reactive,computed,watch,onMounted } from 'vue'; import { useRouter,useRoute } from 'vue-router'; import { ElMessage,ElMessageBox } from 'element-plus'; import { Check,InfoFilled } from '@element-plus/icons-vue'; import AppBackground from '../components/AppBackground.vue'; import { saveProfileApi,generatePortraitApi,getProfileApi } from '../api/profile'; import { generatePlanApi } from '../api/plan'; import { getMajorsApi } from '../api/major'; import { universities } from '../data/universities'; import { resolveSkillTemplate,LEVEL_OPTIONS } from '../data/skillTemplates'
 const router=useRouter(); const route=useRoute(); const activeStep=ref(0); const submitting=ref(false); const isEdit=ref(false); const schoolLoading=ref(false); const schoolOptions=ref(universities.slice(0,80))
 const majorOptions=ref([]); const majorLoading=ref(false)
 const steps=[{title:'基础信息',desc:'学校与专业'},{title:'学习情况',desc:'能力评估'},{title:'兴趣方向',desc:'个性化推荐'},{title:'未来目标',desc:'路线规划'}]
 const form=reactive({school:'',majorId:'',grade:'',gpa:'',interests:[],careerGoal:''})
+// 保存档案时用来判断是否更换了专业（换专业会清空旧专业下生成的全部数据）
+const originalMajorId=ref(null)
 // 能力自评项与兴趣方向都随专业变化：
 // 计算机/电子信息方向沿用数据库已有的 9 个字段（保持历史数据兼容），
 // 其它方向使用通用模板，结果打包成 JSON 存进 skillAssessment 字段。
@@ -132,6 +134,7 @@ onMounted(async()=>{
     const data=res.data
     if(data){
       isEdit.value=true
+      originalMajorId.value=data.majorId||null
       Object.assign(form,{
         school:data.school||'',majorId:data.majorId||'',grade:data.grade||'',gpa:data.gpa||'',
         interests:data.interests?JSON.parse(data.interests):[],careerGoal:data.careerGoal||''
@@ -159,6 +162,16 @@ function nextStep(){if(activeStep.value===0){if(!form.school||!form.majorId||!fo
 
 async function handleSubmit(){
   if(!form.careerGoal){ElMessage.warning('请选择你的未来目标');return}
+  // 换专业会清空旧专业下的画像、规划、打卡、简历、成长档案等全部数据，先让用户确认
+  if(isEdit.value && originalMajorId.value && form.majorId !== originalMajorId.value){
+    try{
+      await ElMessageBox.confirm(
+        '更换专业后，系统会清空旧专业下生成的画像、四年规划、学习计划、打卡记录、简历、成长档案与 AI 对话记录，需要在新专业下重新生成。是否继续？',
+        '确认更换专业',
+        { confirmButtonText:'确认更换', cancelButtonText:'再想想', type:'warning' }
+      )
+    }catch(e){ return }
+  }
   submitting.value=true
   try{
     const tpl=currentTemplate.value

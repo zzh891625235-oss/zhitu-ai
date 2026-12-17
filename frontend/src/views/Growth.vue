@@ -28,8 +28,13 @@
             <div class="checkin-row">
               <el-input-number v-model="recordMinutes" :min="5" :max="480" :step="5" size="large" />
               <span class="checkin-unit">分钟</span>
-              <el-select v-model="recordCourseId" :placeholder="courseOptions.length ? '课程' : '暂无课程数据'" size="large" style="width:180px">
-                <el-option v-for="c in courseOptions" :key="c.id" :label="c.name" :value="c.id" />
+              <el-select v-model="recordCourseId" :placeholder="courseOptions.length ? '课程' : '暂无课程数据'" size="large" style="width:180px" filterable>
+                <el-option-group v-if="proCourseOptions.length" label="专业课程">
+                  <el-option v-for="c in proCourseOptions" :key="c.id" :label="c.name" :value="c.id" />
+                </el-option-group>
+                <el-option-group v-if="generalCourseOptions.length" label="通识课程">
+                  <el-option v-for="c in generalCourseOptions" :key="c.id" :label="c.name" :value="c.id" />
+                </el-option-group>
               </el-select>
               <el-button type="primary" size="large" @click="handleCheckin" :loading="checkingIn">打卡</el-button>
             </div>
@@ -143,7 +148,7 @@
 </template>
 
 <script setup>
-import { ref, onMounted } from 'vue'
+import { ref, computed, onMounted } from 'vue'
 import { DataAnalysis, Edit, Calendar, FolderOpened, Plus, Check } from '@element-plus/icons-vue'
 import { getStudyPlanApi, generateStudyPlanApi, recordStudyApi, getStudyRecordsApi } from '../api/studyplan'
 import { getArchiveApi, addGrowthRecordApi } from '../api/growth'
@@ -167,8 +172,15 @@ const newType = ref('COMPETITION')
 const newTitle = ref('')
 const newDesc = ref('')
 
-// 打卡课程下拉：来自学生本人专业的真实课程（后端 /courses?majorId=）
+// 打卡课程下拉：来自学生本人专业的真实课程（后端 /courses?majorId=，专业课已排在通识课前）
 const courseOptions = ref([])
+// 下拉按「专业课程 / 通识课程」分组，避免公共课与专业课混在一起显得与专业不相关
+const proCourseOptions = computed(() => courseOptions.value.filter(c => !isGeneralCourse(c)))
+const generalCourseOptions = computed(() => courseOptions.value.filter(c => isGeneralCourse(c)))
+function isGeneralCourse(c) {
+  const cat = c.category || ''
+  return cat.startsWith('通识') || cat === '综合实践'
+}
 
 async function loadCourses() {
   try {
@@ -176,7 +188,7 @@ async function loadCourses() {
     const majorId = profile?.majorId
     if (!majorId) return
     const list = (await getCoursesApi(majorId)).data || []
-    courseOptions.value = list.map(c => ({ id: c.id, name: c.name }))
+    courseOptions.value = list.map(c => ({ id: c.id, name: c.name, category: c.category || '' }))
     if (courseOptions.value.length && recordCourseId.value == null) {
       recordCourseId.value = courseOptions.value[0].id
     }
