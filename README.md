@@ -257,9 +257,8 @@ zhitu-ai/
 │   └── utils/         speech.js · markdown.js · request.js
 ├── mcp-server/        标准 MCP Server（stdio JSON-RPC）
 ├── database/          DDL + 字典数据 + 演示数据（幂等）
-├── docs/              API.md · ARCHITECTURE.md · DATABASE.md · DEPLOY.md
-│                      环境配置说明.md · 代码仓库与提交说明.md · GIT_HISTORY.txt
-│                      环境配置说明.md · 代码仓库与提交说明.md · GIT_HISTORY.txt
+├── docs/              API.md · ARCHITECTURE.md · DATABASE.md · DEMO.md · DEPLOY.md
+│                      环境配置说明.md · GIT_HISTORY.txt · TECHNICAL_REPORT.md/html
 └── scripts/           数据库初始化脚本（sh / bat / ps1）
 ```
 
@@ -355,7 +354,7 @@ cd frontend && npm test      # Node test runner：Markdown 渲染等纯函数
 | 托管平台 GitHub / Gitee（Public） | ✅ 已发布：https://github.com/zzh891625235-oss/zhitu-ai （Public，匿名可访问）；`scripts/publish-repo.bat` 可用于迁移或备用仓库 |
 | 代码结构清晰、有效注释 | `backend` / `frontend` / `mcp-server` / `database` / `docs` / `scripts` 分层，AI 层与业务层解耦 |
 | README（项目介绍 / 技术架构 / 安装运行 / 团队信息） | 本文件第一、三、五、十章 |
-| 保留完整 Git 提交历史 | 57 次真实提交，自 2026-09-26 起；纯文本备份见 `docs/GIT_HISTORY.txt` |
+| 保留完整 Git 提交历史 | 自 2026-09-26 起的完整真实提交历史（70+ 次提交）；纯文本备份见 `docs/GIT_HISTORY.txt` |
 | 环境配置（环境变量模板 + 依赖清单） | [.env.example](.env.example)、[docs/环境配置说明.md](docs/环境配置说明.md)、[docs/DEPLOY.md](docs/DEPLOY.md) |
 | 敏感信息不得出现在公开仓库 | `AI_API_KEY` 等一律 `${VAR:}` 注入；`.env`、`application-prod.yml`、`*.pem`、`data/` 均被 `.gitignore` 排除 |
 
@@ -368,4 +367,4 @@ Gitee : 未启用（如需备用仓库，请新建 Public 仓库后替换本行�
 
 > 仓库 commits 页可逐次查看自 2026-09-26 起的完整真实提交历史；仓库已通过匿名接口验证为 Public、无 `.env` / `data/` / 真实密钥。表单第 5 项仍须填网盘链接。
 
-> 表单第 5 项仍要求「网盘链接」，因此网盘 zip 与 Public 仓库两者都要交，详见 [docs/代码仓库与提交说明.md](docs/代码仓库与提交说明.md)。
+> 表单第 5 项仍要求「网盘链接」，因此网盘 zip 与 Public 仓库两者都要交：zip 见提交材料目录，Public 仓库见上方地址。
