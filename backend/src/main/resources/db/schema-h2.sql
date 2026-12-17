@@ -208,9 +208,26 @@ CREATE TABLE IF NOT EXISTS study_plan (
     plan_date DATE NOT NULL,
     content VARCHAR(500) NOT NULL,
     is_completed TINYINT(1) DEFAULT 0,
+    source VARCHAR(16) DEFAULT 'AI',
     created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
     updated_at DATETIME DEFAULT CURRENT_TIMESTAMP,
     PRIMARY KEY (id), KEY study_plan__idx_user_date(user_id, plan_date)
+);
+
+-- ============================================================
+-- 竞赛计划表（竞赛中心「加入计划」按学年归入 AI 四年规划）
+-- grade: freshman / sophomore / junior / senior
+-- ============================================================
+CREATE TABLE IF NOT EXISTS competition_plan (
+    id BIGINT NOT NULL AUTO_INCREMENT,
+    user_id BIGINT NOT NULL,
+    competition_id BIGINT NOT NULL,
+    competition_name VARCHAR(200),
+    grade VARCHAR(20) NOT NULL,
+    created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (id),
+    UNIQUE KEY competition_plan__uk_user_comp(user_id, competition_id),
+    KEY competition_plan__idx_user_grade(user_id, grade)
 );
 
 -- ============================================================

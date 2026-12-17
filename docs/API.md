@@ -130,6 +130,9 @@
 | --- | --- | --- | --- |
 | GET | `/competitions` | 竞赛列表（支持筛选参数） | 公开 |
 | GET | `/competitions/{id}` | 竞赛详情 | 公开 |
+| GET | `/competition-plan` | 我已加入四年规划的竞赛（含所属学年与实时报名状态） | 需要 |
+| POST | `/competition-plan` | 把竞赛加入指定学年（body `{ "competitionId": 10, "grade": "大二" }`；重复加入视为改到该学年） | 需要 |
+| DELETE | `/competition-plan/{competitionId}` | 从成长规划移出某场竞赛 | 需要 |
 
 > 种子数据中的报名 / 比赛时间使用相对当前日期的表达式生成，
 > 因此任何时间演示都能看到有效的报名倒计时。
@@ -141,7 +144,9 @@
 | 方法 | 路径 | 说明 | 鉴权 |
 | --- | --- | --- | --- |
 | POST | `/ai/generate-plan` | 生成大学四年规划（覆盖旧规划） | 需要 |
-| GET | `/plan/four-year` | 获取已生成的四年规划 | 需要 |
+| GET | `/plan/four-year` | 获取已生成的四年规划（附带 `joinedCompetitions`：自己加入的竞赛按学年分组） | 需要 |
+| POST | `/plan/four-year/competitions/refresh` | 按最新竞赛库刷新某一学年竞赛建议（body `{ "grade": "freshman" }`；AI 优先，无 Key 时按专业相关度兜底） | 需要 |
+| PUT | `/plan/four-year/competitions` | 手动编辑某一学年竞赛建议（body `{ "grade": "junior", "competitions": ["..."] }`，每学年最多 8 项） | 需要 |
 | POST | `/ai/recommend-competitions` | 基于画像生成竞赛推荐与匹配度评分 | 需要 |
 | POST | `/ai/generate-resume` | 生成 AI 简历（覆盖旧简历） | 需要 |
 | GET | `/resume` | 获取已生成的简历 | 需要 |
@@ -156,9 +161,16 @@
   "junior":    { "theme": "实习与实战", "goals": [], "courses": [], "skills": [], "competitions": [], "tips": "" },
   "senior":    { "theme": "收获成果", "goals": [], "courses": [], "skills": [], "competitions": [], "tips": "" },
   "risks": ["风险提醒"],
-  "certificates": ["推荐证书"]
+  "certificates": ["推荐证书"],
+  "joinedCompetitions": {
+    "freshman": [ { "competitionId": 10, "name": "全国大学生英语竞赛（NECCS）", "grade": "freshman", "gradeLabel": "大一" } ],
+    "sophomore": [], "junior": [], "senior": []
+  }
 }
 ```
+
+> `joinedCompetitions` 是响应期计算字段（来自 `competition_plan` 表），不写回 `ai_plan` 的 JSON，
+> 因此重新生成规划或「AI 更新」竞赛建议都不会冲掉学生自己加入的竞赛。
 
 **简历响应 `data`**
 
@@ -182,6 +194,13 @@
 | GET | `/study-plan` | 获取当前计划 | 需要 |
 | POST | `/study-plan/record` | 学习打卡，记录学习并触发 AI 分析 | 需要 |
 | GET | `/study-plan/records?limit=20` | 最近学习打卡记录（按时间倒序） | 需要 |
+| GET | `/study-plan/calendar?year=2026&month=12` | 某月学习日历：按天聚合打卡记录与学习计划（页面月历视图） | 需要 |
+| POST | `/study-plan/item` | 学生自己添加一条学习计划（body `{ "date": "2026-12-18", "content": "..." }`，source=SELF，仅允许今天及以后） | 需要 |
+| PUT | `/study-plan/item/{id}` | 修改自己的学习计划内容或完成状态（body `{ "content": "...", "completed": true }`） | 需要 |
+| DELETE | `/study-plan/item/{id}` | 删除自己的学习计划 | 需要 |
+
+> AI 重新生成（`/study-plan/generate`）只清理 `source=AI` 的计划，学生自己添加的 `source=SELF` 计划会保留。
+> 修改 / 删除均校验 `user_id`，无法操作他人计划。
 
 **打卡请求体**
 
@@ -206,6 +225,22 @@
 ```
 
 `recordCount` 为累计打卡次数。
+
+**学习日历响应 `data`**
+
+```json
+{
+  "year": 2026, "month": 12, "today": "2026-12-18",
+  "monthMinutes": 120, "monthCheckins": 3,
+  "days": {
+    "2026-12-18": {
+      "minutes": 45, "checkinCount": 1,
+      "checkins": [ { "id": 12, "courseName": "数据结构", "content": "复习链表", "minutes": 45, "clock": "09:30", "time": "2026-12-18 09:30" } ],
+      "plans": [ { "id": 8, "content": "完成链表三道题", "completed": false, "source": "AI" } ]
+    }
+  }
+}
+```
 
 **打卡记录响应 `data`**
 

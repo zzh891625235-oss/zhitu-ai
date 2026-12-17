@@ -5,6 +5,7 @@ import com.zhitu.entity.StudentProfile;
 import com.zhitu.entity.User;
 import com.zhitu.mapper.AiChatMapper;
 import com.zhitu.mapper.AiPlanMapper;
+import com.zhitu.mapper.CompetitionPlanMapper;
 import com.zhitu.mapper.GrowthRecordMapper;
 import com.zhitu.mapper.LearningRecordMapper;
 import com.zhitu.mapper.MajorMapper;
@@ -49,7 +50,7 @@ class StudentProfilePortraitTest {
             mock(MajorMapper.class), mock(AiPlanMapper.class), mock(StudyPlanMapper.class),
             mock(LearningRecordMapper.class), mock(StudyCheckinMapper.class),
             mock(ResumeMapper.class), mock(GrowthRecordMapper.class),
-            mock(AiChatMapper.class), mock(NotificationMapper.class), aiService);
+            mock(AiChatMapper.class), mock(NotificationMapper.class), mock(CompetitionPlanMapper.class), aiService);
 
         StudentProfile profile = new StudentProfile();
         profile.setId(1L);

@@ -209,9 +209,26 @@ CREATE TABLE IF NOT EXISTS study_plan (
     plan_date DATE NOT NULL,
     content VARCHAR(500) NOT NULL,
     is_completed TINYINT(1) DEFAULT 0,
+    source VARCHAR(16) DEFAULT 'AI' COMMENT 'AI=AI规划 / SELF=学生自己添加',
     created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
     updated_at DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
     PRIMARY KEY (id), KEY idx_user_date (user_id, plan_date)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- ============================================================
+-- 竞赛计划表（竞赛中心「加入计划」按学年归入 AI 四年规划）
+-- grade: freshman / sophomore / junior / senior
+-- ============================================================
+CREATE TABLE IF NOT EXISTS competition_plan (
+    id BIGINT NOT NULL AUTO_INCREMENT,
+    user_id BIGINT NOT NULL,
+    competition_id BIGINT NOT NULL,
+    competition_name VARCHAR(200),
+    grade VARCHAR(20) NOT NULL,
+    created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (id),
+    UNIQUE KEY uk_user_comp (user_id, competition_id),
+    KEY idx_user_grade (user_id, grade)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- ============================================================
@@ -439,6 +456,7 @@ CALL zhitu_sync_column('study_plan', 'course_id', 'BIGINT');
 CALL zhitu_sync_column('study_plan', 'plan_date', 'DATE');
 CALL zhitu_sync_column('study_plan', 'content', 'VARCHAR(500)');
 CALL zhitu_sync_column('study_plan', 'is_completed', 'TINYINT(1) DEFAULT 0');
+CALL zhitu_sync_column('study_plan', 'source', 'VARCHAR(16) DEFAULT ''AI''');
 CALL zhitu_sync_column('study_plan', 'created_at', 'DATETIME DEFAULT CURRENT_TIMESTAMP');
 CALL zhitu_sync_column('study_plan', 'updated_at', 'DATETIME DEFAULT CURRENT_TIMESTAMP');
 

@@ -152,7 +152,7 @@ curl -s http://localhost:8080/api/ai/status -H "Authorization: Bearer $TOKEN"
 ## 五、运行测试
 
 ```bash
-# 后端：145 个单元测试
+# 后端：162 个单元测试
 cd backend && mvn test
 
 # 前端：12 个单元测试（用 Node 内置测试运行器，无需额外依赖）
@@ -168,6 +168,9 @@ cd frontend && npm test
 | `JwtUtilsTest` | Token 解析、角色读取、旧 Token 无角色时的兜底、篡改与过期必须被拒 |
 | `DeepSeekProviderTest` | Key 优先级、占位 Key 不算已配置、连不上时必须如实标记为「非真实 AI」 |
 | `NotificationServiceRelevanceTest` | 通知按当前专业生成：物理专业不出现蓝桥杯 / 数据结构 / 算法能力，无对口竞赛不推送，同标题通知不堆积 |
+| `StudyPlanCalendarTest` | 学习日历按天聚合打卡与计划；学生自建计划 source=SELF、只能改/删自己的、过去日期不可补计划 |
+| `CompetitionPlanServiceTest` | 竞赛加入计划按所选学年保存、重复加入改学年不产生重复记录、不能加入不存在的竞赛 |
+| `FourYearPlanCompetitionTest` | 四年规划竞赛可 AI 更新 / 手动编辑；AI 编造的竞赛名被过滤；加入的竞赛按学年合并且不写回规划 JSON |
 | `markdown.test.mjs` | 表格/代码块/列表渲染；**渲染前必须做 HTML 转义（XSS 防护）** |
 
 ---

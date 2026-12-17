@@ -5,6 +5,7 @@ import com.zhitu.entity.StudentProfile;
 import com.zhitu.entity.User;
 import com.zhitu.mapper.AiChatMapper;
 import com.zhitu.mapper.AiPlanMapper;
+import com.zhitu.mapper.CompetitionPlanMapper;
 import com.zhitu.mapper.GrowthRecordMapper;
 import com.zhitu.mapper.LearningRecordMapper;
 import com.zhitu.mapper.MajorMapper;
@@ -46,6 +47,7 @@ class StudentProfilePromptTest {
             mock(GrowthRecordMapper.class),
             mock(AiChatMapper.class),
             mock(NotificationMapper.class),
+            mock(CompetitionPlanMapper.class),
             mock(AIService.class));
     }
 

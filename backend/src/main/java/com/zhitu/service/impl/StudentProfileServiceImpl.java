@@ -9,6 +9,7 @@ import com.zhitu.ai.AIService;
 import com.zhitu.ai.MajorDirection;
 import com.zhitu.entity.AiChat;
 import com.zhitu.entity.AiPlan;
+import com.zhitu.entity.CompetitionPlan;
 import com.zhitu.entity.GrowthRecord;
 import com.zhitu.entity.LearningRecord;
 import com.zhitu.entity.Major;
@@ -20,6 +21,7 @@ import com.zhitu.entity.StudyPlan;
 import com.zhitu.entity.User;
 import com.zhitu.mapper.AiChatMapper;
 import com.zhitu.mapper.AiPlanMapper;
+import com.zhitu.mapper.CompetitionPlanMapper;
 import com.zhitu.mapper.GrowthRecordMapper;
 import com.zhitu.mapper.LearningRecordMapper;
 import com.zhitu.mapper.MajorMapper;
@@ -53,6 +55,7 @@ public class StudentProfileServiceImpl implements StudentProfileService {
     private final GrowthRecordMapper growthRecordMapper;
     private final AiChatMapper aiChatMapper;
     private final NotificationMapper notificationMapper;
+    private final CompetitionPlanMapper competitionPlanMapper;
     private final AIService aiService;
     private final ObjectMapper objectMapper = new ObjectMapper();
 
@@ -67,6 +70,7 @@ public class StudentProfileServiceImpl implements StudentProfileService {
                                       GrowthRecordMapper growthRecordMapper,
                                       AiChatMapper aiChatMapper,
                                       NotificationMapper notificationMapper,
+                                      CompetitionPlanMapper competitionPlanMapper,
                                       AIService aiService) {
         this.profileMapper = profileMapper;
         this.userMapper = userMapper;
@@ -79,6 +83,7 @@ public class StudentProfileServiceImpl implements StudentProfileService {
         this.growthRecordMapper = growthRecordMapper;
         this.aiChatMapper = aiChatMapper;
         this.notificationMapper = notificationMapper;
+        this.competitionPlanMapper = competitionPlanMapper;
         this.aiService = aiService;
     }
 
@@ -179,6 +184,12 @@ public class StudentProfileServiceImpl implements StudentProfileService {
         try {
             notificationMapper.delete(new LambdaQueryWrapper<Notification>()
                 .eq(Notification::getUserId, userId));
+        } catch (Exception ignored) {
+        }
+        try {
+            // 手动加入四年规划的竞赛同样依赖专业，换专业后必须一起清掉
+            competitionPlanMapper.delete(new LambdaQueryWrapper<CompetitionPlan>()
+                .eq(CompetitionPlan::getUserId, userId));
         } catch (Exception ignored) {
         }
     }

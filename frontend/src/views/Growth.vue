@@ -20,6 +20,61 @@
 
     <!-- 学习计划视图 -->
     <template v-if="tab === 'plan'">
+      <!-- 今日学习计划：放在最上方，不用翻长列表；支持 AI 规划，也支持学生自己规划 -->
+      <el-card shadow="never" class="today-card">
+        <template #header>
+          <div class="card-head">
+            <el-icon><Edit /></el-icon>
+            <span>今日学习计划</span>
+            <span class="today-date">{{ todayLabel }}</span>
+            <span class="head-spacer"></span>
+            <el-button type="primary" size="small" round @click="handleGenerate" :loading="generating">
+              {{ todayPlans.length ? '🔄 AI 重新规划' : '✨ AI 帮我规划' }}
+            </el-button>
+          </div>
+        </template>
+
+        <div v-if="todayPlans.length" class="today-plan-list">
+          <div class="tp-item" v-for="p in todayPlans" :key="p.id" :class="{ done: p.completed }">
+            <el-checkbox :model-value="p.completed" @change="togglePlanDone(p)" />
+            <template v-if="editingPlanId === p.id">
+              <el-input v-model="editingContent" size="small" class="edit-input" @keyup.enter="saveEdit(p)" />
+              <el-button size="small" type="primary" text @click="saveEdit(p)">保存</el-button>
+              <el-button size="small" text @click="cancelEdit">取消</el-button>
+            </template>
+            <template v-else>
+              <span class="tp-content">{{ p.content }}</span>
+              <span class="src-tag" :class="p.source === 'SELF' ? 'self' : 'ai'">{{ p.source === 'SELF' ? '我的规划' : 'AI 规划' }}</span>
+              <span class="tp-actions">
+                <el-button size="small" text :icon="Edit" @click="startEdit(p)" />
+                <el-button size="small" text :icon="Delete" @click="removePlan(p)" />
+              </span>
+            </template>
+          </div>
+        </div>
+        <div v-else class="today-empty">
+          今天还没有学习计划：可以让 AI 根据你的画像生成，也可以自己规划今天要学什么。
+        </div>
+
+        <div class="today-add">
+          <el-input
+            v-model="newTodayContent"
+            placeholder="自己规划今日任务，例如：完成高数第三章课后习题（回车添加）"
+            size="default"
+            maxlength="200"
+            clearable
+            @keyup.enter="handleAddTodayPlan"
+          />
+          <el-button type="primary" plain size="default" :loading="addingPlan" @click="handleAddTodayPlan">
+            <el-icon><Plus /></el-icon> 添加我的计划
+          </el-button>
+        </div>
+        <p class="today-tip">
+          提示：AI 规划后你可以编辑或删除任意一条；你自己添加的计划在「AI 重新规划」时会保留。
+        </p>
+      </el-card>
+
+      <!-- 今日学习打卡 -->
       <div class="checkin-section">
         <el-card shadow="never" class="checkin-card">
           <template #header><div class="card-head"><el-icon><Edit /></el-icon> 今日学习打卡</div></template>
@@ -58,44 +113,119 @@
         </div>
       </div>
 
-      <!-- 打卡流水：每次打卡一条，刷新后仍可回看 -->
-      <div class="records-section">
-        <div class="records-header">
-          <h3>最近打卡记录</h3>
-          <span class="records-count" v-if="records.length">共 {{ records.length }} 条</span>
-        </div>
-        <div class="records-list" v-if="records.length">
-          <div class="record-item" v-for="r in records" :key="r.id">
-            <div class="record-body">
-              <div class="record-top">
-                <span class="record-time">{{ r.time }}</span>
-                <span class="record-course" v-if="r.courseName">{{ r.courseName }}</span>
-                <span class="record-minutes">{{ r.minutes }} 分钟</span>
+      <!-- 打卡日历 + 所选日期详情：用月历代替长列表，点某一天再看当天记录与学习计划 -->
+      <div class="calendar-layout">
+        <el-card shadow="never" class="calendar-card">
+          <template #header>
+            <div class="cal-head">
+              <span class="cal-title">学习日历</span>
+              <div class="cal-nav">
+                <el-button text size="small" :icon="ArrowLeft" @click="changeMonth(-1)" />
+                <span class="cal-ym">{{ calYear }}年{{ calMonth }}月</span>
+                <el-button text size="small" :icon="ArrowRight" @click="changeMonth(1)" />
+                <el-button size="small" text type="primary" @click="goToday">今天</el-button>
               </div>
-              <div class="record-content">{{ r.content }}</div>
+            </div>
+          </template>
+          <div class="cal-weekdays">
+            <span v-for="w in weekdays" :key="w">{{ w }}</span>
+          </div>
+          <div class="cal-grid">
+            <div
+              v-for="cell in calCells"
+              :key="cell.key"
+              class="cal-cell"
+              :class="{
+                empty: cell.empty,
+                today: cell.isToday,
+                selected: !cell.empty && cell.date === selectedDate,
+                has: !cell.empty && (cell.checkinCount > 0 || cell.planCount > 0)
+              }"
+              @click="selectDay(cell)"
+            >
+              <template v-if="!cell.empty">
+                <span class="cal-day">{{ cell.day }}</span>
+                <span class="cal-mark" v-if="cell.minutes > 0">{{ calMinutesText(cell.minutes) }}</span>
+                <span class="cal-mark plan" v-else-if="cell.planCount > 0">计划{{ cell.planCount }}</span>
+              </template>
             </div>
           </div>
-        </div>
-        <el-empty v-else description="还没有打卡记录，在上面填写学习内容点「打卡」后会显示在这里" :image-size="60" />
-      </div>
+          <div class="cal-foot">
+            <span class="leg"><i class="dot checkin"></i>打卡时长</span>
+            <span class="leg"><i class="dot plan"></i>有学习计划</span>
+            <span class="cal-sum">本月打卡 {{ calendar?.monthCheckins || 0 }} 条 · {{ calendar?.monthMinutes || 0 }} 分钟</span>
+          </div>
+        </el-card>
 
-      <div class="plan-section">
-        <div class="plan-header">
-          <h3>学习计划</h3>
-          <el-button type="primary" size="small" round @click="handleGenerate" :loading="generating">
-            {{ plan.length ? '🔄 重新规划' : '✨ AI生成' }}
-          </el-button>
-        </div>
-        <div class="plan-timeline" v-if="plan.length">
-          <div class="plan-day" v-for="(item, idx) in plan" :key="idx" :class="{ today: idx === 0 }">
-            <div class="day-marker"><div class="day-dot"></div><div class="day-line" v-if="idx < plan.length - 1"></div></div>
-            <div class="day-card">
-              <div class="day-label">{{ formatDate(item.date) }}</div>
-              <div class="day-task">{{ item.content }}</div>
+        <!-- 选中日期详情 -->
+        <el-card shadow="never" class="day-card-panel">
+          <template #header>
+            <div class="card-head">
+              <el-icon><Calendar /></el-icon>
+              <span>{{ selectedTitle }}</span>
+              <span class="day-summary">
+                <template v-if="selectedDay.checkinCount">
+                  打卡 {{ selectedDay.checkinCount }} 条 · {{ selectedDay.minutes }} 分钟
+                </template>
+                <template v-else>当天暂无打卡</template>
+              </span>
+            </div>
+          </template>
+
+          <div class="dp-section">
+            <div class="dp-title">当日打卡记录</div>
+            <div v-if="selectedDay.checkins.length" class="dp-list">
+              <div class="dp-checkin" v-for="c in selectedDay.checkins" :key="c.id">
+                <div class="dpc-top">
+                  <span class="dpc-time">{{ c.clock }}</span>
+                  <span class="record-course" v-if="c.courseName">{{ c.courseName }}</span>
+                  <span class="dpc-min">{{ c.minutes }} 分钟</span>
+                </div>
+                <div class="dpc-content">{{ c.content }}</div>
+              </div>
+            </div>
+            <div v-else class="dp-empty">这一天还没有打卡记录</div>
+          </div>
+
+          <div class="dp-section">
+            <div class="dp-title">
+              当日学习计划
+              <span class="dp-hint" v-if="canEditSelected && selectedDate === today">可在上方「今日学习计划」里编辑或添加</span>
+            </div>
+            <div v-if="selectedDay.plans.length" class="dp-list">
+              <div class="tp-item" v-for="p in selectedDay.plans" :key="'d' + p.id" :class="{ done: p.completed }">
+                <el-checkbox v-if="canEditSelected" :model-value="p.completed" @change="togglePlanDone(p)" />
+                <template v-if="editingPlanId === p.id">
+                  <el-input v-model="editingContent" size="small" class="edit-input" @keyup.enter="saveEdit(p)" />
+                  <el-button size="small" type="primary" text @click="saveEdit(p)">保存</el-button>
+                  <el-button size="small" text @click="cancelEdit">取消</el-button>
+                </template>
+                <template v-else>
+                  <span class="tp-content">{{ p.content }}</span>
+                  <span class="src-tag" :class="p.source === 'SELF' ? 'self' : 'ai'">{{ p.source === 'SELF' ? '我的规划' : 'AI 规划' }}</span>
+                  <span class="tp-actions" v-if="canEditSelected">
+                    <el-button size="small" text :icon="Edit" @click="startEdit(p)" />
+                    <el-button size="small" text :icon="Delete" @click="removePlan(p)" />
+                  </span>
+                </template>
+              </div>
+            </div>
+            <div v-else class="dp-empty">
+              {{ canEditSelected ? '这一天还没有安排学习计划，可以在下面自己添加' : '这一天没有学习计划' }}
+            </div>
+
+            <div class="dp-add" v-if="canEditSelected && selectedDate !== today">
+              <el-input
+                v-model="newDayContent"
+                size="small"
+                placeholder="给这一天添加学习计划（回车添加）"
+                maxlength="200"
+                @keyup.enter="handleAddDayPlan"
+              />
+              <el-button size="small" type="primary" plain :loading="addingPlan" @click="handleAddDayPlan">添加</el-button>
             </div>
           </div>
-        </div>
-        <el-empty v-else description="AI将根据你的弱项生成学习计划" :image-size="60" />
+        </el-card>
       </div>
     </template>
 
@@ -149,28 +279,93 @@
 
 <script setup>
 import { ref, computed, onMounted } from 'vue'
-import { DataAnalysis, Edit, Calendar, FolderOpened, Plus, Check } from '@element-plus/icons-vue'
-import { getStudyPlanApi, generateStudyPlanApi, recordStudyApi, getStudyRecordsApi } from '../api/studyplan'
+import { DataAnalysis, Edit, Calendar, FolderOpened, Plus, Delete, ArrowLeft, ArrowRight } from '@element-plus/icons-vue'
+import {
+  getStudyPlanApi, generateStudyPlanApi, recordStudyApi,
+  getStudyCalendarApi, addStudyPlanItemApi, updateStudyPlanItemApi, deleteStudyPlanItemApi
+} from '../api/studyplan'
 import { getArchiveApi, addGrowthRecordApi } from '../api/growth'
 import ImageRecordImport from '../components/ImageRecordImport.vue'
 import { getProfileApi } from '../api/profile'
 import { getCoursesApi } from '../api/course'
-import { ElMessage } from 'element-plus'
+import { ElMessage, ElMessageBox } from 'element-plus'
+
+function pad2(n) { return String(n).padStart(2, '0') }
+function localDateStr(d) { return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}` }
+const now = new Date()
+const today = localDateStr(now)
 
 const tab = ref('plan')
-const plan = ref([])
-const records = ref([])
+const allPlans = ref([])
+const calendar = ref(null)
+const calYear = ref(now.getFullYear())
+const calMonth = ref(now.getMonth() + 1)
+const selectedDate = ref(today)
 const analysis = ref(null)
 const archive = ref(null)
 const generating = ref(false)
 const checkingIn = ref(false)
 const adding = ref(false)
+const addingPlan = ref(false)
 const recordContent = ref('')
 const recordMinutes = ref(30)
 const recordCourseId = ref(null)
+const newTodayContent = ref('')
+const newDayContent = ref('')
+const editingPlanId = ref(null)
+const editingContent = ref('')
 const newType = ref('COMPETITION')
 const newTitle = ref('')
 const newDesc = ref('')
+
+const weekdays = ['一', '二', '三', '四', '五', '六', '日']
+
+// 今日学习计划：来自 /study-plan（今天起 7 天），只取今天
+const todayPlans = computed(() => allPlans.value.filter(p => p.date === today))
+
+// 所选日期的详情（没有数据时给空结构，模板不用到处判空）
+const selectedDay = computed(() => {
+  const d = calendar.value?.days?.[selectedDate.value]
+  return d || { checkins: [], plans: [], minutes: 0, checkinCount: 0 }
+})
+// 今天和未来可以自己规划；过去的日期只读
+const canEditSelected = computed(() => selectedDate.value >= today)
+
+const weekdayNames = ['日', '一', '二', '三', '四', '五', '六']
+function dateTitle(dateStr) {
+  const [y, m, d] = dateStr.split('-').map(Number)
+  const dt = new Date(y, m - 1, d)
+  const week = weekdayNames[dt.getDay()]
+  return `${m}月${d}日 周${week}${dateStr === today ? ' · 今天' : ''}`
+}
+const todayLabel = computed(() => dateTitle(today))
+const selectedTitle = computed(() => dateTitle(selectedDate.value))
+
+// 月历格子：周一开头，补齐前后空格
+const calCells = computed(() => {
+  const y = calYear.value
+  const m = calMonth.value
+  const first = new Date(y, m - 1, 1)
+  const offset = (first.getDay() + 6) % 7 // 周一=0
+  const daysInMonth = new Date(y, m, 0).getDate()
+  const cells = []
+  for (let i = 0; i < offset; i++) cells.push({ empty: true, key: 'lead' + i })
+  for (let d = 1; d <= daysInMonth; d++) {
+    const date = `${y}-${pad2(m)}-${pad2(d)}`
+    const info = calendar.value?.days?.[date]
+    cells.push({
+      key: date,
+      date,
+      day: d,
+      isToday: date === today,
+      minutes: info?.minutes || 0,
+      checkinCount: info?.checkinCount || 0,
+      planCount: info?.plans?.length || 0
+    })
+  }
+  while (cells.length % 7 !== 0) cells.push({ empty: true, key: 'tail' + cells.length })
+  return cells
+})
 
 // 打卡课程下拉：来自学生本人专业的真实课程（后端 /courses?majorId=，专业课已排在通识课前）
 const courseOptions = ref([])
@@ -197,10 +392,20 @@ async function loadCourses() {
   }
 }
 
-function formatDate(d) {
-  const date = new Date(d); const diff = Math.ceil((date - new Date()) / 86400000)
-  if (diff === 0) return '今天'; if (diff === 1) return '明天'
-  return `${date.getMonth()+1}/${date.getDate()}`
+async function loadPlan() {
+  try { allPlans.value = (await getStudyPlanApi()).data || [] } catch (e) {}
+}
+async function loadCalendar() {
+  try { calendar.value = (await getStudyCalendarApi(calYear.value, calMonth.value)).data } catch (e) {}
+}
+async function refreshPlanData() {
+  await Promise.all([loadPlan(), loadCalendar()])
+}
+
+// 日历格子里只放得下 3~4 个字：不足 1 小时显示「X分」，否则折算成「X时」，避免撑破格子
+function calMinutesText(minutes) {
+  if (minutes < 60) return minutes + '分'
+  return Math.round(minutes / 60) + '时'
 }
 function typeIcon(t) {
   return { COMPETITION:'🏆', PROJECT:'💻', CERTIFICATE:'📜', INTERNSHIP:'💼', AWARD:'🎖' }[t] || '📌'
@@ -209,13 +414,29 @@ function typeLabel(t) {
   return { COMPETITION:'竞赛经历', PROJECT:'项目经历', CERTIFICATE:'证书', INTERNSHIP:'实习经历', AWARD:'获奖记录' }[t] || t
 }
 
-async function loadRecords() {
-  try { records.value = (await getStudyRecordsApi()).data || [] } catch (e) {}
+function changeMonth(delta) {
+  let y = calYear.value
+  let m = calMonth.value + delta
+  if (m < 1) { m = 12; y -= 1 }
+  if (m > 12) { m = 1; y += 1 }
+  calYear.value = y
+  calMonth.value = m
+  loadCalendar()
+}
+function goToday() {
+  calYear.value = now.getFullYear()
+  calMonth.value = now.getMonth() + 1
+  selectedDate.value = today
+  loadCalendar()
+}
+function selectDay(cell) {
+  if (cell.empty) return
+  selectedDate.value = cell.date
+  cancelEdit()
 }
 
 onMounted(async () => {
-  try { plan.value = (await getStudyPlanApi()).data } catch (e) {}
-  await Promise.all([loadRecords(), loadCourses()])
+  await Promise.all([loadPlan(), loadCalendar(), loadCourses()])
 })
 
 async function switchToArchive() {
@@ -231,9 +452,13 @@ async function reloadArchive() {
 
 async function handleGenerate() {
   generating.value = true
-  try { plan.value = (await generateStudyPlanApi(7)).data; ElMessage.success('计划已生成') }
-  catch (e) { if (!/档案|初始化/.test(e?.message || '')) ElMessage.error('生成失败') }
-  finally { generating.value = false }
+  try {
+    await generateStudyPlanApi(7)
+    await refreshPlanData()
+    ElMessage.success('AI 学习计划已更新，你自己添加的计划会保留')
+  } catch (e) {
+    if (!/档案|初始化/.test(e?.message || '')) ElMessage.error('生成失败')
+  } finally { generating.value = false }
 }
 
 async function handleCheckin() {
@@ -244,17 +469,83 @@ async function handleCheckin() {
     // 没有可选课程时不传 courseId，避免把计算机方向的课程 id 记到别的专业上
     if (recordCourseId.value != null) payload.courseId = recordCourseId.value
     const res = await recordStudyApi(payload)
-    analysis.value = res.data; recordContent.value = ''; ElMessage.success('打卡成功')
-    // 打卡后刷新流水列表，让刚提交的记录立刻出现在「最近打卡记录」里
-    await loadRecords()
+    analysis.value = res.data
+    recordContent.value = ''
+    ElMessage.success('打卡成功')
+    // 打卡后刷新日历与今日计划，刚提交的记录立刻出现在今天格子里
+    await refreshPlanData()
   } catch (e) {} finally { checkingIn.value = false }
+}
+
+async function handleAddTodayPlan() {
+  const content = newTodayContent.value.trim()
+  if (!content) { ElMessage.warning('请输入计划内容'); return }
+  addingPlan.value = true
+  try {
+    await addStudyPlanItemApi({ date: today, content })
+    newTodayContent.value = ''
+    ElMessage.success('已添加你的学习计划')
+    await refreshPlanData()
+  } catch (e) {} finally { addingPlan.value = false }
+}
+
+async function handleAddDayPlan() {
+  const content = newDayContent.value.trim()
+  if (!content) { ElMessage.warning('请输入计划内容'); return }
+  addingPlan.value = true
+  try {
+    await addStudyPlanItemApi({ date: selectedDate.value, content })
+    newDayContent.value = ''
+    ElMessage.success('已添加到当天的学习计划')
+    await refreshPlanData()
+  } catch (e) {} finally { addingPlan.value = false }
+}
+
+async function togglePlanDone(p) {
+  try {
+    await updateStudyPlanItemApi(p.id, { completed: !p.completed })
+    await refreshPlanData()
+  } catch (e) {}
+}
+
+function startEdit(p) {
+  editingPlanId.value = p.id
+  editingContent.value = p.content
+}
+function cancelEdit() {
+  editingPlanId.value = null
+  editingContent.value = ''
+}
+async function saveEdit(p) {
+  const content = editingContent.value.trim()
+  if (!content) { ElMessage.warning('计划内容不能为空'); return }
+  try {
+    await updateStudyPlanItemApi(p.id, { content })
+    cancelEdit()
+    ElMessage.success('计划已修改')
+    await refreshPlanData()
+  } catch (e) {}
+}
+async function removePlan(p) {
+  try {
+    await ElMessageBox.confirm(`确定删除这条学习计划吗？\n「${p.content}」`, '删除计划', {
+      type: 'warning', confirmButtonText: '删除', cancelButtonText: '取消'
+    })
+  } catch (e) {
+    return // 用户取消
+  }
+  try {
+    await deleteStudyPlanItemApi(p.id)
+    ElMessage.success('已删除')
+    await refreshPlanData()
+  } catch (e) {}
 }
 
 async function handleAdd() {
   if (!newTitle.value.trim()) { ElMessage.warning('请输入标题'); return }
   adding.value = true
   try {
-    await addGrowthRecordApi({ recordType: newType.value, title: newTitle.value, description: newDesc.value, recordDate: new Date().toISOString().split('T')[0] })
+    await addGrowthRecordApi({ recordType: newType.value, title: newTitle.value, description: newDesc.value, recordDate: today })
     newTitle.value = ''; newDesc.value = ''; ElMessage.success('添加成功')
     archive.value = (await getArchiveApi()).data
   } catch (e) {} finally { adding.value = false }
@@ -271,44 +562,90 @@ async function handleAdd() {
 .tab-item { display: flex; align-items: center; gap: 6px; padding: 10px 22px; border-radius: 10px; cursor: pointer; font-size: 14px; font-weight: 500; color: var(--text-secondary); transition: all .2s; }
 .tab-item.active { background:var(--glass); color: var(--primary); box-shadow: var(--shadow-sm); }
 
-.card-head { display: flex; align-items: center; gap: 8px; font-size: 16px; font-weight: 600; }
+.card-head { display: flex; align-items: center; gap: 8px; font-size: 16px; font-weight: 600; flex-wrap: wrap; }
+.head-spacer { flex: 1; }
+.today-date { font-size: 12px; font-weight: 400; color: var(--text-muted); margin-left: 4px; }
+
+/* 今日学习计划 */
+.today-card { margin-bottom: 18px; }
+.today-plan-list { display: flex; flex-direction: column; gap: 8px; }
+.tp-item { display: flex; align-items: center; gap: 10px; padding: 8px 12px; border: 1px solid var(--border); border-radius: 8px; background: var(--glass); }
+.tp-item.done .tp-content { text-decoration: line-through; color: var(--text-muted); }
+.tp-content { flex: 1; font-size: 14px; color: var(--text-primary); word-break: break-word; line-height: 1.5; }
+.src-tag { font-size: 11px; padding: 1px 8px; border-radius: 999px; white-space: nowrap; flex-shrink: 0; }
+.src-tag.ai { color: #8BC34A; background: rgba(139,195,74,.10); border: 1px solid rgba(139,195,74,.25); }
+.src-tag.self { color: #F5A524; background: rgba(245,165,36,.10); border: 1px solid rgba(245,165,36,.28); }
+.tp-actions { display: flex; align-items: center; flex-shrink: 0; }
+.tp-actions :deep(.el-button) { padding: 4px; height: auto; color: var(--text-muted); }
+.tp-actions :deep(.el-button:hover) { color: var(--primary); }
+.edit-input { flex: 1; }
+.today-empty { font-size: 13px; color: var(--text-muted); padding: 6px 2px 10px; line-height: 1.7; }
+.today-add { display: flex; gap: 10px; margin-top: 10px; }
+.today-add .el-input { flex: 1; }
+.today-tip { margin-top: 8px; font-size: 12px; color: var(--text-muted); line-height: 1.6; }
+
+.checkin-section { margin-bottom: 18px; }
 .checkin-form { display: flex; flex-direction: column; gap: 14px; }
-.checkin-row { display: flex; align-items: center; gap: 12px; }
+.checkin-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
 .checkin-unit { font-size: 14px; color: var(--text-secondary); }
 
-.analysis-panel { margin-bottom: 24px; }
-.analysis-card { display: flex; gap: 20px; padding: 24px; border-radius: var(--radius-lg); border: 1px solid var(--border); }
+.analysis-panel { margin-bottom: 18px; }
+.analysis-card { display: flex; gap: 20px; padding: 20px; border-radius: var(--radius-lg); border: 1px solid var(--border); }
 .analysis-card.excellent { background: rgba(0,210,160,.06); border-color: rgba(0,210,160,.2); }
 .analysis-card.good { background: rgba(139,195,74,.04); border-color: rgba(139,195,74,.12); }
 .analysis-card.needs_effort { background: rgba(254,202,87,.06); border-color: rgba(254,202,87,.2); }
 .analysis-emoji { font-size: 42px; }
+.analysis-info h3 { font-size: 15px; margin-bottom: 4px; }
 .analysis-stats { display: flex; gap: 16px; margin: 8px 0; font-size: 13px; }
 .analysis-suggest { background: rgba(255,255,255,.05); padding: 8px 12px; border-radius: 8px; font-size: 13px; color: var(--primary); }
 
-.records-section { margin: 0 0 28px; }
-.records-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
-.records-header h3 { font-size: 18px; font-weight: 600; }
-.records-count { font-size: 12px; color: var(--text-muted); }
-.records-list { display: flex; flex-direction: column; gap: 10px; }
-.record-item { display: flex; gap: 12px; padding: 12px 16px; border: 1px solid var(--border); border-radius: 10px; background: var(--glass); }
-.record-body { flex: 1; min-width: 0; }
-.record-top { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 6px; }
-.record-time { font-size: 12px; color: var(--text-muted); }
-.record-course { font-size: 12px; color: var(--primary); background: rgba(139,195,74,.12); padding: 2px 8px; border-radius: 999px; }
-.record-minutes { font-size: 12px; color: var(--text-secondary); margin-left: auto; }
-.record-content { font-size: 14px; color: var(--text-primary); word-break: break-word; }
+/* 日历 + 当日详情 */
+.calendar-layout { display: grid; grid-template-columns: 340px 1fr; gap: 16px; align-items: start; }
+.calendar-card :deep(.el-card__body), .day-card-panel :deep(.el-card__body) { padding: 14px 16px; }
+.cal-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.cal-title { font-size: 14px; font-weight: 600; color: var(--text-primary); }
+.cal-nav { display: flex; align-items: center; gap: 2px; }
+.cal-nav :deep(.el-button) { padding: 4px 6px; }
+.cal-ym { font-size: 13px; font-weight: 600; min-width: 82px; text-align: center; color: var(--text-primary); }
+.cal-weekdays { display: grid; grid-template-columns: repeat(7, 1fr); margin-bottom: 4px; }
+.cal-weekdays span { text-align: center; font-size: 11px; color: var(--text-muted); padding: 4px 0; }
+.cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 3px; }
+.cal-cell {
+  height: 46px; border-radius: 8px; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 1px; cursor: pointer; border: 1px solid transparent; transition: all .15s; position: relative;
+}
+.cal-cell.empty { cursor: default; }
+.cal-cell:not(.empty):hover { background: rgba(255,255,255,.05); }
+.cal-cell.has { background: rgba(139,195,74,.05); }
+.cal-cell.today .cal-day { color: var(--signal); font-weight: 700; }
+.cal-cell.today { border-color: rgba(139,195,74,.35); }
+.cal-cell.selected { background: rgba(139,195,74,.16); border-color: var(--signal); }
+.cal-day { font-size: 13px; color: var(--text-primary); line-height: 1.1; }
+.cal-mark { font-size: 9.5px; line-height: 1.1; color: #6EC6FF; white-space: nowrap; }
+.cal-mark.plan { color: var(--signal); }
+.cal-foot { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-top: 10px; padding-top: 8px; border-top: 1px solid var(--border-soft); font-size: 11px; color: var(--text-muted); }
+.leg { display: inline-flex; align-items: center; gap: 4px; }
+.dot { width: 6px; height: 6px; border-radius: 50%; display: inline-block; }
+.dot.checkin { background: #6EC6FF; }
+.dot.plan { background: var(--signal); }
+.cal-sum { margin-left: auto; }
 
-.plan-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; }
-.plan-header h3 { font-size: 18px; font-weight: 600; }
-.plan-timeline { display: flex; flex-direction: column; }
-.plan-day { display: flex; gap: 16px; }
-.day-marker { display: flex; flex-direction: column; align-items: center; width: 32px; }
-.day-dot { width: 14px; height: 14px; border-radius: 50%; border: 2.5px solid var(--border); background:var(--glass); margin-top: 16px; }
-.day-line { width: 2px; flex: 1; background: var(--border); min-height: 16px; }
-.day-card { flex: 1; padding: 12px 16px; border: 1px solid var(--border); border-radius: 8px; margin-bottom: 6px; display: flex; align-items: center; gap: 12px; }
-.plan-day.today .day-card { border-color: var(--primary); background: rgba(139,195,74,.02); }
-.day-label { font-weight: 600; font-size: 14px; min-width: 60px; }
-.day-task { font-size: 14px; color: var(--text-secondary); }
+.day-card-panel { min-height: 300px; }
+.day-summary { font-size: 12px; font-weight: 400; color: var(--text-muted); margin-left: auto; }
+.dp-section { margin-top: 4px; }
+.dp-section + .dp-section { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--border-soft); }
+.dp-title { font-size: 13px; font-weight: 600; color: var(--text-secondary); margin-bottom: 10px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.dp-hint { font-size: 11px; font-weight: 400; color: var(--text-muted); }
+.dp-list { display: flex; flex-direction: column; gap: 8px; }
+.dp-checkin { padding: 8px 12px; border: 1px solid var(--border); border-radius: 8px; background: var(--glass); }
+.dpc-top { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 4px; }
+.dpc-time { font-size: 12px; color: var(--text-muted); }
+.dpc-min { font-size: 12px; color: var(--text-secondary); margin-left: auto; }
+.dpc-content { font-size: 13.5px; color: var(--text-primary); word-break: break-word; line-height: 1.5; }
+.record-course { font-size: 12px; color: var(--primary); background: rgba(139,195,74,.12); padding: 2px 8px; border-radius: 999px; }
+.dp-empty { font-size: 12.5px; color: var(--text-muted); padding: 8px 0; }
+.dp-add { display: flex; gap: 8px; margin-top: 10px; }
+.dp-add .el-input { flex: 1; }
 
 .archive-stats { display: flex; justify-content: center; gap: 40px; margin-bottom: 24px; }
 .a-stat { text-align: center; }
@@ -331,4 +668,10 @@ async function handleAdd() {
 .gi-title { font-weight: 500; min-width: 200px; }
 .gi-desc { color: var(--text-muted); flex: 1; font-size: 13px; }
 .gi-date { color: var(--text-muted); font-size: 12px; }
+
+@media (max-width: 820px) {
+  .calendar-layout { grid-template-columns: 1fr; }
+  .today-add { flex-direction: column; }
+  .add-form { flex-wrap: wrap; }
+}
 </style>

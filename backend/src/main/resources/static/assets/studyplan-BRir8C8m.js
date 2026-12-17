@@ -1,1 +1,0 @@
-import{r}from"./request-DWwCU3lW.js";function n(){return r.get("/study-plan")}function a(t=7){return r.post("/study-plan/generate",null,{params:{days:t}})}function u(t){return r.post("/study-plan/record",t)}function s(t=20){return r.get("/study-plan/records",{params:{limit:t}})}export{s as a,a as b,n as g,u as r};

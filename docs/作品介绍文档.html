@@ -46,7 +46,7 @@ AI WEB 网页开发挑战赛（团队赛）</p>
 </div>
 <div class="meta">
 175 个专业 · 19 个专业方向 · 101 场真实竞赛 · 262 门 B
-站公开课（专业全覆盖） · 4200+ 知识库片段 · 后端 145 个单元测试全部通过
+站公开课（专业全覆盖） · 4200+ 知识库片段 · 后端 162 个单元测试全部通过
 <div class="repo-line"
 style="margin:7pt auto 2pt;padding:5pt 9pt;max-width:600px;background:#f2f8ec;border:1px solid #b9d3a6;border-radius:5px;font-size:9.2pt;color:#22391f;line-height:1.5">
 <p><strong>代码仓库（Public · 评委可直接打开，无需登录）：</strong><br/>
@@ -155,12 +155,12 @@ HTTPS 与静态缓存即可对外服务。</li>
 <tr>
 <td>四年规划</td>
 <td>分学年目标、课程、证书、实习建议</td>
-<td>按 19 个专业方向分别内置规划模板</td>
+<td>按 19 个专业方向分别内置规划模板；竞赛栏可按最新竞赛库「AI 更新」或手动编辑，竞赛中心加入的竞赛按学年归档到这里</td>
 </tr>
 <tr>
 <td>学习计划</td>
-<td>周计划 + 打卡 + AI 重排</td>
-<td>打卡后调用 AI 重新评估进度并调整下周计划</td>
+<td>周计划 + 打卡 + AI 重排；月历回看 + 今日计划置顶，支持 AI 规划或自己规划</td>
+<td>打卡后调用 AI 重新评估进度并调整下周计划；学生可自己添加 / 修改 / 删除每日计划，AI 重新规划时保留学生自建计划</td>
 </tr>
 <tr>
 <td>竞赛中心</td>
@@ -245,7 +245,7 @@ Key ＞ 系统默认 Key ＞ 本地规则编排</strong>。首页与 AI
 B站课堂按专业领取对口公开课 → AI 成长助手提问并展开「查看依据」→
 拍照录入证书 → 一键生成简历 → 在线编辑并下载独立简历文件。</p>
 <p><strong>源码与代码仓库（赛项章程要求）</strong></p>
-<p>本项目完整源码（前后端、145 个单元测试、数据库脚本、MCP Server
+<p>本项目完整源码（前后端、162 个单元测试、数据库脚本、MCP Server
 与全部文档）已按赛项章程要求托管于 GitHub / Gitee
 <strong>公开仓库</strong>，保留自 2026-09-26 起的完整真实 Git
 提交历史，可逐次查看从基础架构到 B
@@ -416,7 +416,7 @@ manifest，两个协议下行为一致</td>
 <tr>
 <td>单元测试</td>
 <td>JUnit 5 + Mockito</td>
-<td>后端 <strong>145 个单元测试全部通过</strong>，覆盖 Agent 运行时、9
+<td>后端 <strong>162 个单元测试全部通过</strong>，覆盖 Agent 运行时、9
 个工具的 Function Calling 行为、RAG
 检索、事实校验、限流护栏、专业匹配器、B
 站推荐策略、简历白名单清洗、全局异常处理等</td>
@@ -455,7 +455,7 @@ ECharts / 原生 Web Speech API / Canvas 粒子系统</li>
 <li><strong>AI 层</strong>：OpenAI Chat Completions 兼容协议、NDJSON
 流式事件、Function Calling、MCP（Model Context Protocol）</li>
 <li><strong>工程化</strong>：Maven 3.9 / Vite manualChunks 分包 / Docker
-Compose 一键部署 / 145 个单元测试</li>
+Compose 一键部署 / 162 个单元测试</li>
 </ul>
 <h2 id="六个关键设计">4.2 六个关键设计</h2>
 <ol type="1">
@@ -568,7 +568,7 @@ vendor-element 966KB）、静态资源缓存、懒加载</td>
 <tr>
 <td></td>
 <td>代码质量 4%</td>
-<td>ESLint 规范、145 个后端单元测试全绿、Playwright 10
+<td>ESLint 规范、162 个后端单元测试全绿、Playwright 10
 页端到端巡检；前端采用 JavaScript + API 层全量 JSDoc
 类型标注（<code>@param</code> / <code>@returns</code> /
 <code>@typedef</code>）与 <code>jsconfig.json</code> 渐进式类型约束，IDE
@@ -735,7 +735,7 @@ JSON）与”搜索直达”链接策略为团队人工梳理与设计；<code>s
 自适应行高）；换专业后显式清理旧画像 / 规划 /
 打卡；课程推荐改为严格专业相关度判定，心理学等专业不再收到机器学习、教资类课程；启动脚本统一为
 GBK 编码并新增纯 ASCII 兜底脚本，保证中文 Windows
-上不乱码；后端单元测试扩充至 145 项且全部通过。</p></li>
+上不乱码；后端单元测试扩充至 162 项且全部通过。</p></li>
 </ol>
 <p>除 Spring Boot / Vue 3 / Element Plus / ECharts
 等业界通用开源框架外，业务代码与 AI 层均为原创，未使用任何”开箱即用”的

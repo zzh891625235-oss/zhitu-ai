@@ -45,4 +45,34 @@ public class PlanController {
         }
         return Result.success(plan);
     }
+
+    /**
+     * 按最新竞赛库刷新某一学年的竞赛建议。
+     * 竞赛每年都会换，长期规划里的竞赛一栏不能写死，前端每个学年都有「AI 更新」按钮。
+     */
+    @PostMapping("/plan/four-year/competitions/refresh")
+    public Result<Map<String, Object>> refreshCompetitions(Authentication auth,
+                                                            @RequestBody Map<String, Object> body) {
+        Long userId = (Long) auth.getPrincipal();
+        String grade = body.get("grade") == null ? null : String.valueOf(body.get("grade"));
+        Map<String, Object> plan = planService.refreshCompetitions(userId, grade);
+        return Result.success("该学年的竞赛建议已更新", plan);
+    }
+
+    /** 手动编辑某一学年的竞赛建议列表 */
+    @PutMapping("/plan/four-year/competitions")
+    public Result<Map<String, Object>> updateCompetitions(Authentication auth,
+                                                           @RequestBody Map<String, Object> body) {
+        Long userId = (Long) auth.getPrincipal();
+        String grade = body.get("grade") == null ? null : String.valueOf(body.get("grade"));
+        java.util.List<String> competitions = new java.util.ArrayList<>();
+        Object raw = body.get("competitions");
+        if (raw instanceof java.util.List) {
+            for (Object item : (java.util.List<?>) raw) {
+                if (item != null) competitions.add(String.valueOf(item));
+            }
+        }
+        Map<String, Object> plan = planService.updateCompetitions(userId, grade, competitions);
+        return Result.success("竞赛列表已保存", plan);
+    }
 }

@@ -12,7 +12,10 @@ import com.zhitu.service.StudyPlanService;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.YearMonth;
 import java.time.format.DateTimeFormatter;
+import java.time.format.DateTimeParseException;
 import java.util.*;
 import java.util.stream.Collectors;
 
@@ -54,11 +57,14 @@ public class StudyPlanServiceImpl implements StudyPlanService {
                 .orderByDesc(LearningRecord::getCreatedAt)
                 .last("LIMIT 10"));
 
-        // 清除旧计划：连同「今天及以后」的旧计划一起删除。
+        // 清除旧计划：连同「今天及以后」的旧 AI 计划一起删除。
         // 旧写法只删 planDate < today，重复点击「重新规划」会把新计划叠加到旧计划上，
         // 页面刷新后同一天出现多份计划（实测重复几次后 7 天变成 35 条）。
+        // 只删 source=AI 的计划：学生自己添加的计划（source=SELF）在重新规划时必须保留。
         planMapper.delete(new LambdaQueryWrapper<StudyPlan>()
-            .eq(StudyPlan::getUserId, userId).ge(StudyPlan::getPlanDate, LocalDate.now()));
+            .eq(StudyPlan::getUserId, userId)
+            .ge(StudyPlan::getPlanDate, LocalDate.now())
+            .and(w -> w.eq(StudyPlan::getSource, "AI").or().isNull(StudyPlan::getSource)));
 
         try {
             String prompt = buildPrompt();
@@ -100,7 +106,8 @@ public class StudyPlanServiceImpl implements StudyPlanService {
             item.put("id", sp.getId());
             item.put("date", sp.getPlanDate().toString());
             item.put("content", sp.getContent());
-            item.put("completed", sp.getIsCompleted() == 1);
+            item.put("completed", sp.getIsCompleted() != null && sp.getIsCompleted() == 1);
+            item.put("source", normalizeSource(sp.getSource()));
             result.add(item);
         }
         return result;
@@ -211,6 +218,197 @@ public class StudyPlanServiceImpl implements StudyPlanService {
         return result;
     }
 
+    @Override
+    public Map<String, Object> getCalendar(Long userId, int year, int month) {
+        YearMonth ym;
+        try {
+            ym = YearMonth.of(year, month);
+        } catch (Exception e) {
+            ym = YearMonth.now();
+        }
+        LocalDate firstDay = ym.atDay(1);
+        LocalDate lastDay = ym.atEndOfMonth();
+        LocalDateTime start = firstDay.atStartOfDay();
+        LocalDateTime end = lastDay.plusDays(1).atStartOfDay();
+
+        // 打卡流水：按 created_at 落在本月范围内
+        List<StudyCheckin> checkins = checkinMapper.selectList(
+            new LambdaQueryWrapper<StudyCheckin>()
+                .eq(StudyCheckin::getUserId, userId)
+                .ge(StudyCheckin::getCreatedAt, start)
+                .lt(StudyCheckin::getCreatedAt, end)
+                .orderByAsc(StudyCheckin::getCreatedAt)
+                .orderByAsc(StudyCheckin::getId));
+        // 学习计划：按 plan_date 落在本月范围内
+        List<StudyPlan> plans = planMapper.selectList(
+            new LambdaQueryWrapper<StudyPlan>()
+                .eq(StudyPlan::getUserId, userId)
+                .ge(StudyPlan::getPlanDate, firstDay)
+                .le(StudyPlan::getPlanDate, lastDay)
+                .orderByAsc(StudyPlan::getPlanDate)
+                .orderByAsc(StudyPlan::getId));
+
+        Map<Long, String> courseNames = resolveCourseNames(checkins);
+        DateTimeFormatter timeFmt = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm");
+        TreeMap<String, Map<String, Object>> byDate = new TreeMap<>();
+        int monthMinutes = 0;
+
+        for (StudyCheckin c : checkins) {
+            if (c.getCreatedAt() == null) {
+                continue;
+            }
+            String key = c.getCreatedAt().toLocalDate().toString();
+            Map<String, Object> day = dayBucket(byDate, key);
+            Map<String, Object> item = new LinkedHashMap<>();
+            item.put("id", c.getId());
+            item.put("courseId", c.getCourseId());
+            item.put("courseName", courseNames.getOrDefault(c.getCourseId(), ""));
+            item.put("content", c.getContent());
+            int minutes = c.getMinutes() == null ? 0 : c.getMinutes();
+            item.put("minutes", minutes);
+            item.put("time", c.getCreatedAt().format(timeFmt));
+            item.put("clock", c.getCreatedAt().format(DateTimeFormatter.ofPattern("HH:mm")));
+            @SuppressWarnings("unchecked")
+            List<Map<String, Object>> list = (List<Map<String, Object>>) day.get("checkins");
+            list.add(item);
+            day.put("minutes", ((Integer) day.get("minutes")) + minutes);
+            day.put("checkinCount", ((Integer) day.get("checkinCount")) + 1);
+            monthMinutes += minutes;
+        }
+        int monthCheckins = 0;
+        for (StudyCheckin ignored : checkins) {
+            if (ignored.getCreatedAt() != null) {
+                monthCheckins++;
+            }
+        }
+        for (StudyPlan sp : plans) {
+            if (sp.getPlanDate() == null) {
+                continue;
+            }
+            String key = sp.getPlanDate().toString();
+            Map<String, Object> day = dayBucket(byDate, key);
+            @SuppressWarnings("unchecked")
+            List<Map<String, Object>> list = (List<Map<String, Object>>) day.get("plans");
+            list.add(planToMap(sp));
+        }
+
+        Map<String, Object> result = new LinkedHashMap<>();
+        result.put("year", ym.getYear());
+        result.put("month", ym.getMonthValue());
+        result.put("today", LocalDate.now().toString());
+        result.put("monthMinutes", monthMinutes);
+        result.put("monthCheckins", monthCheckins);
+        result.put("days", byDate);
+        return result;
+    }
+
+    private Map<String, Object> dayBucket(TreeMap<String, Map<String, Object>> byDate, String key) {
+        Map<String, Object> day = byDate.get(key);
+        if (day == null) {
+            day = new LinkedHashMap<>();
+            day.put("minutes", 0);
+            day.put("checkinCount", 0);
+            day.put("checkins", new ArrayList<Map<String, Object>>());
+            day.put("plans", new ArrayList<Map<String, Object>>());
+            byDate.put(key, day);
+        }
+        return day;
+    }
+
+    @Override
+    public Map<String, Object> addPlanItem(Long userId, String date, String content) {
+        String text = content == null ? "" : content.trim();
+        if (text.isEmpty()) {
+            throw new IllegalArgumentException("计划内容不能为空");
+        }
+        if (text.length() > 200) {
+            text = text.substring(0, 200);
+        }
+        LocalDate planDate;
+        try {
+            planDate = (date == null || date.trim().isEmpty()) ? LocalDate.now() : LocalDate.parse(date.trim());
+        } catch (DateTimeParseException e) {
+            throw new IllegalArgumentException("日期格式不正确，应为 YYYY-MM-DD");
+        }
+        if (planDate.isBefore(LocalDate.now())) {
+            throw new IllegalArgumentException("只能给自己添加今天或以后的学习计划");
+        }
+        StudyPlan sp = new StudyPlan();
+        sp.setUserId(userId);
+        sp.setPlanDate(planDate);
+        sp.setContent(text);
+        sp.setIsCompleted(0);
+        sp.setSource("SELF");
+        planMapper.insert(sp);
+        return planToMap(sp);
+    }
+
+    @Override
+    public Map<String, Object> updatePlanItem(Long userId, Long id, String content, Boolean completed) {
+        StudyPlan sp = id == null ? null : planMapper.selectById(id);
+        if (sp == null || !Objects.equals(sp.getUserId(), userId)) {
+            return null;
+        }
+        if (content != null) {
+            String text = content.trim();
+            if (text.isEmpty()) {
+                throw new IllegalArgumentException("计划内容不能为空");
+            }
+            if (text.length() > 200) {
+                text = text.substring(0, 200);
+            }
+            sp.setContent(text);
+        }
+        if (completed != null) {
+            sp.setIsCompleted(completed ? 1 : 0);
+        }
+        planMapper.updateById(sp);
+        return planToMap(sp);
+    }
+
+    @Override
+    public boolean deletePlanItem(Long userId, Long id) {
+        StudyPlan sp = id == null ? null : planMapper.selectById(id);
+        if (sp == null || !Objects.equals(sp.getUserId(), userId)) {
+            return false;
+        }
+        planMapper.deleteById(id);
+        return true;
+    }
+
+    private Map<String, Object> planToMap(StudyPlan sp) {
+        Map<String, Object> item = new LinkedHashMap<>();
+        item.put("id", sp.getId());
+        item.put("date", sp.getPlanDate() == null ? "" : sp.getPlanDate().toString());
+        item.put("content", sp.getContent());
+        item.put("completed", sp.getIsCompleted() != null && sp.getIsCompleted() == 1);
+        item.put("source", normalizeSource(sp.getSource()));
+        return item;
+    }
+
+    /** 旧数据没有 source 字段时按 AI 生成处理 */
+    private String normalizeSource(String source) {
+        return "SELF".equalsIgnoreCase(source) ? "SELF" : "AI";
+    }
+
+    private Map<Long, String> resolveCourseNames(List<StudyCheckin> rows) {
+        Set<Long> courseIds = rows.stream()
+            .map(StudyCheckin::getCourseId)
+            .filter(Objects::nonNull)
+            .collect(Collectors.toSet());
+        Map<Long, String> courseNames = new HashMap<>();
+        if (!courseIds.isEmpty()) {
+            try {
+                for (Course c : courseMapper.selectBatchIds(courseIds)) {
+                    courseNames.put(c.getId(), c.getName());
+                }
+            } catch (Exception ignored) {
+                // 课程表异常不应导致日历加载失败
+            }
+        }
+        return courseNames;
+    }
+
     private String generateSuggestion(List<LearningRecord> records) {
         if (records.isEmpty()) return "开始你的第一条学习记录吧！";
         long courseCount = records.stream().map(LearningRecord::getCourseId).distinct().count();
@@ -306,6 +504,7 @@ public class StudyPlanServiceImpl implements StudyPlanService {
             Object task = p.get("task");
             sp.setContent(task == null ? "" : String.valueOf(task));
             sp.setIsCompleted(0);
+            sp.setSource("AI");
             planMapper.insert(sp);
         }
     }

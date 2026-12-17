@@ -4,6 +4,7 @@ import com.zhitu.ai.AIService;
 import com.zhitu.entity.StudentProfile;
 import com.zhitu.mapper.AiChatMapper;
 import com.zhitu.mapper.AiPlanMapper;
+import com.zhitu.mapper.CompetitionPlanMapper;
 import com.zhitu.mapper.GrowthRecordMapper;
 import com.zhitu.mapper.LearningRecordMapper;
 import com.zhitu.mapper.MajorMapper;
@@ -42,6 +43,7 @@ class StudentProfileMajorChangeTest {
     private GrowthRecordMapper growthRecordMapper;
     private AiChatMapper aiChatMapper;
     private NotificationMapper notificationMapper;
+    private CompetitionPlanMapper competitionPlanMapper;
     private MajorMapper majorMapper;
     private StudentProfileServiceImpl service;
 
@@ -58,11 +60,12 @@ class StudentProfileMajorChangeTest {
         growthRecordMapper = mock(GrowthRecordMapper.class);
         aiChatMapper = mock(AiChatMapper.class);
         notificationMapper = mock(NotificationMapper.class);
+        competitionPlanMapper = mock(CompetitionPlanMapper.class);
         AIService aiService = mock(AIService.class);
 
         service = new StudentProfileServiceImpl(profileMapper, userMapper, majorMapper,
             aiPlanMapper, studyPlanMapper, learningRecordMapper, studyCheckinMapper,
-            resumeMapper, growthRecordMapper, aiChatMapper, notificationMapper, aiService);
+            resumeMapper, growthRecordMapper, aiChatMapper, notificationMapper, competitionPlanMapper, aiService);
 
         when(majorMapper.selectById(any())).thenReturn(null);
     }
@@ -103,6 +106,7 @@ class StudentProfileMajorChangeTest {
         verify(growthRecordMapper).delete(any());
         verify(aiChatMapper).delete(any());
         verify(notificationMapper).delete(any());
+        verify(competitionPlanMapper).delete(any());
     }
 
     @Test
@@ -120,6 +124,7 @@ class StudentProfileMajorChangeTest {
         verify(growthRecordMapper, never()).delete(any());
         verify(aiChatMapper, never()).delete(any());
         verify(notificationMapper, never()).delete(any());
+        verify(competitionPlanMapper, never()).delete(any());
     }
 
     @Test

@@ -43,7 +43,8 @@ public class SchemaMigration implements ApplicationRunner {
         {"user_settings", "model", "VARCHAR(100)"},
         {"notification", "is_read", "TINYINT(1) DEFAULT 0"},
         {"growth_record", "evidence_url", "VARCHAR(500)"},
-        {"competition", "recommend_days", "INT DEFAULT 30"}
+        {"competition", "recommend_days", "INT DEFAULT 30"},
+        {"study_plan", "source", "VARCHAR(16) DEFAULT 'AI'"}
     };
 
     private static final String CREATE_STUDY_CHECKIN =
@@ -55,6 +56,17 @@ public class SchemaMigration implements ApplicationRunner {
         + "minutes INT DEFAULT 0,"
         + "created_at DATETIME DEFAULT CURRENT_TIMESTAMP,"
         + "PRIMARY KEY (id))";
+
+    private static final String CREATE_COMPETITION_PLAN =
+        "CREATE TABLE IF NOT EXISTS competition_plan ("
+        + "id BIGINT NOT NULL AUTO_INCREMENT,"
+        + "user_id BIGINT NOT NULL,"
+        + "competition_id BIGINT NOT NULL,"
+        + "competition_name VARCHAR(200),"
+        + "grade VARCHAR(20) NOT NULL,"
+        + "created_at DATETIME DEFAULT CURRENT_TIMESTAMP,"
+        + "PRIMARY KEY (id),"
+        + "UNIQUE KEY competition_plan__uk_user_comp (user_id, competition_id))";
 
     private final DataSource dataSource;
 
@@ -85,6 +97,7 @@ public class SchemaMigration implements ApplicationRunner {
                 log.info("数据库结构自检通过");
             }
             ensureStudyCheckin(conn);
+            ensureCompetitionPlan(conn);
         } catch (Exception e) {
             // 自检失败不应阻止应用启动：数据库连不上时，
             // 业务查询会给出更具体、更易定位的错误
@@ -165,6 +178,15 @@ public class SchemaMigration implements ApplicationRunner {
             log.info("已将 {} 条历史学习记录回填为打卡流水（study_checkin）", rows.size());
         } catch (Exception e) {
             log.warn("回填 study_checkin 失败：{}", e.getMessage());
+        }
+    }
+
+    /** 竞赛加入四年规划（按学年归档）表：老库升级时自动创建，已有数据不受影响 */
+    private void ensureCompetitionPlan(Connection conn) {
+        try (Statement statement = conn.createStatement()) {
+            statement.executeUpdate(CREATE_COMPETITION_PLAN);
+        } catch (Exception e) {
+            log.warn("创建 competition_plan 表失败：{}", e.getMessage());
         }
     }
 

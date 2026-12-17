@@ -17,3 +17,30 @@ export function getCompetitionsApi(params = {}) {
 export function getCompetitionDetailApi(id) {
   return request.get(`/competitions/${id}`)
 }
+
+/**
+ * 我已加入四年规划的竞赛（含所属学年）
+ * @returns {Promise<object>} 统一响应体 {code,message,data}
+ */
+export function getCompetitionPlanApi() {
+  return request.get('/competition-plan')
+}
+
+/**
+ * 把竞赛加入指定学年（大一 / 大二 / 大三 / 大四）
+ * @param {number} competitionId 竞赛 ID
+ * @param {string} grade freshman / sophomore / junior / senior
+ * @returns {Promise<object>} 统一响应体 {code,message,data}，data 为加入后的完整列表
+ */
+export function joinCompetitionPlanApi(competitionId, grade) {
+  return request.post('/competition-plan', { competitionId, grade })
+}
+
+/**
+ * 从成长规划中移出某场竞赛
+ * @param {number} competitionId 竞赛 ID
+ * @returns {Promise<object>} 统一响应体 {code,message,data}，data 为移出后的完整列表
+ */
+export function removeCompetitionPlanApi(competitionId) {
+  return request.delete(`/competition-plan/${competitionId}`)
+}

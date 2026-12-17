@@ -16,6 +16,19 @@
       </div>
     </div>
 
+    <!-- 已加入规划的竞赛：给出明确去向，点一下即可去四年规划页查看 -->
+    <div class="joined-bar" v-if="joinedList.length">
+      <el-icon><TrophyBase /></el-icon>
+      <span class="jb-text">你已把 <strong>{{ joinedList.length }}</strong> 个竞赛加入 AI 成长规划</span>
+      <span class="jb-chips">
+        <span class="jb-chip" v-for="j in joinedList.slice(0, 3)" :key="j.competitionId">{{ j.name }} · {{ j.gradeLabel }}</span>
+        <span class="jb-more" v-if="joinedList.length > 3">等 {{ joinedList.length }} 个</span>
+      </span>
+      <el-button size="small" type="primary" plain @click="$router.push('/home/plan')">
+        查看 AI 大学四年规划 <el-icon><ArrowRight /></el-icon>
+      </el-button>
+    </div>
+
     <!-- 报名直达横幅：一眼看到有多少场正在报名，并可一键只看报名中 -->
     <div class="reg-bar">
       <div class="reg-bar-main">
@@ -104,7 +117,7 @@
                 {{ comp.registrationAction || '立即报名' }} <el-icon><Promotion /></el-icon>
               </el-button>
               <el-button size="small" text @click="openUrl(comp.officialUrl)">官网 <el-icon><Link /></el-icon></el-button>
-              <el-button size="small" round @click="handleJoin(comp)">{{ joinedIds.includes(comp.id) ? '已加入 ✓' : '加入计划' }}</el-button>
+              <el-button size="small" round @click="handleJoin(comp)">{{ joinedIds.includes(comp.id) ? '已加入' + gradeOf(comp.id) + ' ✓' : '加入计划' }}</el-button>
             </div>
             <div class="footer-hint">
               <el-icon><InfoFilled /></el-icon>
@@ -165,7 +178,7 @@
                 {{ rec.registrationAction || '立即报名' }} <el-icon><Promotion /></el-icon>
               </el-button>
               <el-button size="small" text @click="openUrl(rec.officialUrl)">官网</el-button>
-              <el-button size="small" round @click="handleJoin(rec)">加入计划</el-button>
+              <el-button size="small" round @click="handleJoin(rec)">{{ joinedIds.includes(compIdOf(rec)) ? '已加入' + gradeOf(compIdOf(rec)) + ' ✓' : '加入计划' }}</el-button>
               <span class="rec-prep">{{ rec.registrationLabel || '查看报名安排' }} · 建议准备 {{ rec.recommendDays }} 天</span>
             </div>
           </div>
@@ -176,14 +189,41 @@
         <el-button type="primary" @click="fetchRecommendations">立即生成</el-button>
       </el-empty>
     </template>
+
+    <!-- 加入计划：先选学年，再加入 AI 大学四年规划 -->
+    <el-dialog v-model="joinDialogVisible" :title="joinDialogTitle" width="480px" append-to-body>
+      <div class="join-dialog" v-if="joinDialogComp">
+        <p class="jd-comp">{{ joinDialogComp.name }}</p>
+        <p class="jd-tip">选择要把这场竞赛放进 AI 大学四年规划的第几学年。加入后它会出现在「AI 大学四年规划」对应学年的竞赛一栏，也可以在那里随时修改或移出。</p>
+        <div class="grade-picker">
+          <div
+            v-for="g in gradeOptions"
+            :key="g.key"
+            class="grade-opt"
+            :class="{ active: joinGrade === g.key }"
+            @click="joinGrade = g.key"
+          >
+            <span class="go-label">{{ g.label }}</span>
+            <span class="go-desc">{{ g.desc }}</span>
+          </div>
+        </div>
+      </div>
+      <template #footer>
+        <el-button v-if="isDialogCompJoined" type="danger" text :loading="joining" @click="handleRemoveJoined">移出规划</el-button>
+        <el-button @click="joinDialogVisible = false">取消</el-button>
+        <el-button type="primary" :loading="joining" @click="confirmJoin">
+          {{ isDialogCompJoined ? '改到所选学年' : '确认加入' }}
+        </el-button>
+      </template>
+    </el-dialog>
   </div>
 </template>
 
 <script setup>
 import { ref, computed, onMounted } from 'vue'
 import { useRoute } from 'vue-router'
-import { TrophyBase, Search, Calendar, Timer, List, MagicStick, Link, Loading, InfoFilled, Promotion } from '@element-plus/icons-vue'
-import { getCompetitionsApi } from '../api/competition'
+import { TrophyBase, Search, Calendar, Timer, List, MagicStick, Link, Loading, InfoFilled, Promotion, ArrowRight } from '@element-plus/icons-vue'
+import { getCompetitionsApi, getCompetitionPlanApi, joinCompetitionPlanApi, removeCompetitionPlanApi } from '../api/competition'
 import { recommendCompetitionsApi } from '../api/recommend'
 import { getProfileApi } from '../api/profile'
 import { ElMessage } from 'element-plus'
@@ -198,7 +238,23 @@ const loadingRec = ref(false)
 const searchText = ref('')
 const filterType = ref('')
 const filterDiff = ref('')
-const joinedIds = ref([])
+// 已加入成长规划的竞赛（持久化在后端 competition_plan 表），按钮据此显示「已加入·大二 ✓」
+const joinedList = ref([])
+const joinedIds = computed(() => joinedList.value.map(j => j.competitionId))
+const joinDialogVisible = ref(false)
+const joinDialogComp = ref(null)
+const joinGrade = ref('freshman')
+const joining = ref(false)
+const defaultGrade = ref('freshman')
+const gradeOptions = [
+  { key: 'freshman', label: '大一', desc: '打基础 · 入门赛' },
+  { key: 'sophomore', label: '大二', desc: '专业核心竞赛' },
+  { key: 'junior', label: '大三', desc: '进阶 · 冲奖项' },
+  { key: 'senior', label: '大四', desc: '高阶 · 收官赛' }
+]
+const gradeLabelMap = { freshman: '大一', sophomore: '大二', junior: '大三', senior: '大四' }
+const joinDialogTitle = computed(() => `加入「${joinDialogComp.value?.name || ''}」到成长规划`)
+const isDialogCompJoined = computed(() => !!joinDialogComp.value && joinedIds.value.includes(compIdOf(joinDialogComp.value)))
 
 // 专业对口过滤：默认只看对口，避免土木/护理/会计的学生一进来就看到满屏程序设计竞赛
 const onlyMatch = ref(true)
@@ -260,11 +316,42 @@ function countdownPercent(comp) {
   return Math.min(100, Math.max(0, Math.round(elapsed / total * 100)))
 }
 function openUrl(url) { if (url) window.open(url, '_blank') }
+function compIdOf(comp) { return comp?.competitionId || comp?.id }
+function gradeOf(id) {
+  const hit = joinedList.value.find(j => j.competitionId === id)
+  return hit ? (hit.gradeLabel || gradeLabelMap[hit.grade] || '') : ''
+}
+// 点「加入计划」先打开学年选择弹窗，不再直接本地打勾（之前点了不知道加到哪去了）
 function handleJoin(comp) {
-  const id = comp.competitionId || comp.id
-  const idx = joinedIds.value.indexOf(id)
-  if (idx >= 0) { joinedIds.value.splice(idx, 1); ElMessage.info('已移出计划') }
-  else { joinedIds.value.push(id); ElMessage.success('已加入成长计划！') }
+  joinDialogComp.value = comp
+  const exist = joinedList.value.find(j => j.competitionId === compIdOf(comp))
+  joinGrade.value = exist ? exist.grade : defaultGrade.value
+  joinDialogVisible.value = true
+}
+async function confirmJoin() {
+  const id = compIdOf(joinDialogComp.value)
+  if (!id) return
+  joining.value = true
+  try {
+    const res = await joinCompetitionPlanApi(id, joinGrade.value)
+    joinedList.value = res.data || []
+    joinDialogVisible.value = false
+    ElMessage.success(res.message || '已加入成长规划')
+  } catch (e) {} finally { joining.value = false }
+}
+async function handleRemoveJoined() {
+  const id = compIdOf(joinDialogComp.value)
+  if (!id) return
+  joining.value = true
+  try {
+    const res = await removeCompetitionPlanApi(id)
+    joinedList.value = res.data || []
+    joinDialogVisible.value = false
+    ElMessage.success('已从成长规划中移出')
+  } catch (e) {} finally { joining.value = false }
+}
+async function loadJoined() {
+  try { joinedList.value = (await getCompetitionPlanApi()).data || [] } catch (e) {}
 }
 
 async function fetchRecommendations() {
@@ -281,7 +368,7 @@ async function switchToAI() {
 }
 
 onMounted(async () => {
-  await loadMajorContext()
+  await Promise.all([loadMajorContext(), loadJoined()])
   try { competitions.value = (await getCompetitionsApi()).data }
   catch (e) { ElMessage.error('加载竞赛数据失败') }
 })
@@ -295,6 +382,8 @@ async function loadMajorContext() {
   try {
     const p = (await getProfileApi()).data
     if (p && p.majorName) myMajorName.value = p.majorName
+    const gradeKey = { '大一': 'freshman', '大二': 'sophomore', '大三': 'junior', '大四': 'senior' }[p?.grade]
+    if (gradeKey) defaultGrade.value = gradeKey
   } catch (e) {
     // 新用户还没建档，正常浏览全部竞赛
   }
@@ -387,6 +476,36 @@ async function loadMajorContext() {
 .reg-live-dot { width: 8px; height: 8px; border-radius: 50%; background: #4CD7A0; box-shadow: 0 0 0 4px rgba(76,215,160,.15); flex-shrink: 0; }
 .reg-bar-sub { color: var(--text-muted); font-size: 12.5px; }
 .reg-bar-switch { display: flex; align-items: center; gap: 8px; font-size: 13px; white-space: nowrap; }
+
+/* 已加入规划横幅 */
+.joined-bar {
+  display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+  padding: 12px 16px; margin-bottom: 16px; border-radius: var(--radius-lg);
+  border: 1px solid rgba(245,165,36,.28); background: rgba(245,165,36,.06);
+  font-size: 13px; color: var(--text-secondary);
+}
+.joined-bar .jb-text strong { color: #F5A524; font-size: 15px; }
+.jb-chips { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; flex: 1; min-width: 0; }
+.jb-chip {
+  font-size: 11.5px; padding: 2px 9px; border-radius: 999px; white-space: nowrap;
+  color: #F5C97A; background: rgba(245,165,36,.10); border: 1px solid rgba(245,165,36,.22);
+}
+.jb-more { font-size: 11.5px; color: var(--text-muted); }
+.joined-bar .el-button { flex-shrink: 0; }
+
+/* 加入计划弹窗 */
+.join-dialog .jd-comp { font-size: 15px; font-weight: 600; color: var(--text-primary); margin-bottom: 8px; line-height: 1.5; }
+.join-dialog .jd-tip { font-size: 12.5px; color: var(--text-muted); line-height: 1.7; margin-bottom: 14px; }
+.grade-picker { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.grade-opt {
+  display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 12px 8px;
+  border-radius: 10px; border: 1px solid var(--border); background: var(--glass); cursor: pointer; transition: all .15s;
+}
+.grade-opt:hover { border-color: rgba(139,195,74,.4); }
+.grade-opt.active { border-color: var(--signal); background: rgba(139,195,74,.12); }
+.go-label { font-size: 15px; font-weight: 600; color: var(--text-primary); }
+.grade-opt.active .go-label { color: var(--signal); }
+.go-desc { font-size: 11px; color: var(--text-muted); }
 
 /* AI推荐 */
 .rec-loading { text-align: center; padding: 80px 0; }

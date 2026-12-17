@@ -2,7 +2,7 @@
 
 - **数据库**：MySQL 8.x，字符集 `utf8mb4` / `utf8mb4_unicode_ci`
 - **库名**：`zhitu_ai`
-- **表数量**：14 张
+- **表数量**：15 张
 - **脚本分层**（执行顺序不可颠倒）：
 
 | 文件 | 职责 | 幂等性 |
@@ -26,7 +26,8 @@ user ──1:1── student_profile ──N:1── major
   ├──1:N── ai_plan              （FOUR_YEAR / STUDY / COMPETITION）
   ├──1:N── learning_record ──N:1── course ──N:1── major
   │                                   └──1:N── knowledge_point
-  ├──1:N── study_plan           （每日任务与打卡）
+  ├──1:N── study_plan           （每日任务与打卡，source=AI/SELF）
+  ├──1:N── competition_plan     （竞赛中心按学年加入四年规划的竞赛）
   ├──1:N── growth_record        （项目/竞赛/证书/实习/荣誉）
   ├──1:N── ai_chat              （按 chat_type 分组的历史对话）
   ├──1:1── resume
@@ -178,8 +179,23 @@ competition                     （独立字典表，通过 suitable_major 与�
 | `plan_date` | DATE | 计划日期，索引 `idx_user_date (user_id, plan_date)` |
 | `content` | VARCHAR(500) | 当日任务描述 |
 | `is_completed` | TINYINT(1) | 是否打卡完成 |
+| `source` | VARCHAR(16) | 计划来源：`AI`（AI 规划）/ `SELF`（学生自己添加）；AI 重新生成时只清理 `source=AI`，保留自建计划 |
 
-### 11. `growth_record` — 成长档案
+### 11. `competition_plan` — 竞赛加入四年规划
+
+| 字段 | 类型 | 说明 |
+| --- | --- | --- |
+| `user_id` | BIGINT | 所属学生 |
+| `competition_id` | BIGINT | 竞赛 ID，与 `user_id` 组合唯一索引 `uk_user_comp`（同一竞赛只归档到一个学年，重复加入视为改学年） |
+| `competition_name` | VARCHAR(200) | 竞赛名称快照，竞赛字典异常时仍能显示 |
+| `grade` | VARCHAR(20) | 学年：`freshman` / `sophomore` / `junior` / `senior` |
+| `created_at` | DATETIME | 加入时间 |
+
+> 与 `ai_plan` 中 AI 生成的竞赛建议分开存：AI 建议可随竞赛库「AI 更新」，学生自己加入的不会被覆盖；
+> 换专业时随其它衍生数据一起清空。竞赛中心页面用 `GET /api/competition-plan` 显示「已加入·大二 ✓」，
+> 四年规划页用 `GET /api/plan/four-year` 的 `joinedCompetitions` 按学年展示。
+
+### 12. `growth_record` — 成长档案
 
 | 字段 | 类型 | 说明 |
 | --- | --- | --- |
@@ -189,7 +205,7 @@ competition                     （独立字典表，通过 suitable_major 与�
 | `record_date` | DATE | 发生时间 |
 | `evidence_url` | VARCHAR(500) | 佐证链接（GitHub / 证书图片等） |
 
-### 12. `ai_chat` — AI 对话记录
+### 13. `ai_chat` — AI 对话记录
 
 | 字段 | 类型 | 说明 |
 | --- | --- | --- |
@@ -198,7 +214,7 @@ competition                     （独立字典表，通过 suitable_major 与�
 
 历史按 `user_id + chat_type` 查询，倒序取最近 20 条。
 
-### 13. `resume` — AI 简历（1:1）
+### 14. `resume` — AI 简历（1:1）
 
 | 字段 | 类型 | 说明 |
 | --- | --- | --- |
@@ -206,7 +222,7 @@ competition                     （独立字典表，通过 suitable_major 与�
 | `content` | JSON | 结构化简历（教育背景 / 技能 / 项目 / 竞赛 / 证书…） |
 | `template` | VARCHAR(50) | 模板标识，预留多模板切换 |
 
-### 14. `notification` — 站内通知
+### 15. `notification` — 站内通知
 
 | 字段 | 类型 | 说明 |
 | --- | --- | --- |

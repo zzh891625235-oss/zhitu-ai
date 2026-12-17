@@ -57,8 +57,8 @@ geometry: margin=2.2cm
 | 模块 | 说明 |
 | --- | --- |
 | AI 学生画像 | 九维能力雷达 + 优势短板 + 三个月行动建议 |
-| AI 四年规划 | 大一至大四分阶段目标，按就业 / 考研 / 保研 / 考公分路线生成 |
-| AI 动态学习计划 | 每日任务打卡，AI 读取完成率后重新编排后续任务 |
+| AI 四年规划 | 大一至大四分阶段目标，按就业 / 考研 / 保研 / 考公分路线生成；每学年竞赛栏可「AI 更新」或手动编辑，竞赛中心加入的竞赛按学年归档 |
+| AI 动态学习计划 | 每日任务打卡，AI 读取完成率后重新编排后续任务；记录用月历按天回看，今日计划置顶且支持学生自己规划（重规划保留自建计划） |
 | AI 竞赛推荐 | 专业对口度 + 难度 + 年级 + 截止日综合打分，逐条给出理由 |
 | AI 成长助手 | Agent 驱动，工具调用轨迹实时可见，支持语音输入与朗读 |
 | AI 简历生成 | 汇总学习记录与成长档案，A4 结构，可打印导出 PDF |
@@ -150,7 +150,7 @@ P7 被列为高优先级，这是本项目在技术路线上的分水岭：**如
            │                               │
     ┌──────▼───────┐          ┌────────────▼───────────┐
     │ MySQL8 / H2  │          │ 大模型（OpenAI 兼容协议）│
-    │   13 张表     │          │ DeepSeek / 通义 / OpenAI│
+    │   15 张表     │          │ DeepSeek / 通义 / OpenAI│
     └──────────────┘          └────────────────────────┘
                    │
           ┌────────▼────────┐
@@ -162,7 +162,7 @@ P7 被列为高优先级，这是本项目在技术路线上的分水岭：**如
 
 | 关注点 | 做法 |
 | --- | --- |
-| 组件划分 | 视图层 13 个页面；可复用 UI 抽到 components（动态背景、Agent 轨迹、图片录入、语音条） |
+| 组件划分 | 视图层 15 个页面；可复用 UI 抽到 components（动态背景、Agent 轨迹、图片录入、语音条） |
 | 状态管理 | Pinia 管理登录态；页面内状态就近用组合式 API 持有，避免过度集中 |
 | 路由 | Vue Router 4，全部页面动态 import 懒加载，路由标题统一由 meta 驱动 |
 | 网络层 | Axios 统一拦截 401 与错误提示；AI 流式接口单独用 fetch 读取 ReadableStream |
@@ -171,7 +171,7 @@ P7 被列为高优先级，这是本项目在技术路线上的分水岭：**如
 
 ## 3.3 数据模型
 
-共 13 张表，核心实体关系如下：
+共 15 张表，核心实体关系如下：
 
 ```
 user ──1:1── user_settings        （用户级 AI 配置，Key 优先级高于系统配置）
@@ -465,11 +465,15 @@ Prompt 中明确要求模型用 `[n]` 标注出处，前端同时把本次真正
 - 早期版本中，统计学学生会被告知去参加地质技能竞赛，因为它们在同一个"理学"大类下。修复方式是匹配分三档：`EXACT`（精确列出该专业）> `OPEN`（不限专业）> `RELATED`（同方向），避免粗粒度分类带来的胡乱推荐；
 - 多轮批量测试（26 个专业全链路验证）发现，英语、日语等外语专业原本落在「人文社科」方向，拿到的是「现代汉语」「中国古代文学」这类汉语言文学课程。修复方式是把外语类拆成独立方向，规划内容换为综合英语、语音、听力、翻译理论与实践、CATTI 等语言类课程与证书，前端自评模板同步拆出听力、口语、词汇、翻译、写作、二外、跨文化七项。
 
-此外还修复了「换专业残留」问题：学生改专业后，旧方向的自评数据可能仍留在数据库中（前端不再发送该字段，updateById 跳过 null），画像提示词与 Agent 工具原先按「有没有值」而不是「当前方向」选用数据源，会把数据科学学生的画像按残留的医学类自评生成。现在两者都按 `MajorDirection.isIT` 判定当前方向选数据源，保存档案时还会显式清除残留字段。更进一步，`StudentProfileServiceImpl.resetMajorDerivedData` 在检测到专业变更时会统一清空所有依赖旧专业的已生成数据：画像（显式置 null）、四年规划、学习计划、学习记录与打卡流水、AI 简历、成长档案、AI 对话历史与站内通知；前端更换专业前弹出二次确认，避免「换了专业简历里仍是后端开发工程师」。课程数据同样做了细分：理学门类下数学 / 物理 / 化学 / 生物 / 天文 / 地学 / 心理 / 统计 8 个方向各用独立课程模板（`scripts/course-templates.mjs` 的 `MAJOR_COURSES`），不再共用一套大杂烩；H2 老库通过启动时执行的幂等脚本 `db/course-seed-h2.sql` 自动删除不属于本专业的旧课程并补齐新课程，`/courses` 接口把专业课排在通识课之前。站内通知也不再使用写死的计算机方向种子：`NotificationService` 按当前用户的专业动态生成通知——竞赛提醒只在 `suitable_major` 精确列出本专业（或同方向相关）且仍在报名期的赛事中选取，学习计划通知优先引用计划里实际出现的本专业课程，画像通知只提专业名与综合得分；`GET /api/notifications` 与未读数接口会幂等补齐缺失通知，画像生成 / 学习计划生成后自动更新对应通知（替换同标题旧条目，不堆积）。
+此外还修复了「换专业残留」问题：学生改专业后，旧方向的自评数据可能仍留在数据库中（前端不再发送该字段，updateById 跳过 null），画像提示词与 Agent 工具原先按「有没有值」而不是「当前方向」选用数据源，会把数据科学学生的画像按残留的医学类自评生成。现在两者都按 `MajorDirection.isIT` 判定当前方向选数据源，保存档案时还会显式清除残留字段。更进一步，`StudentProfileServiceImpl.resetMajorDerivedData` 在检测到专业变更时会统一清空所有依赖旧专业的已生成数据：画像（显式置 null）、四年规划、学习计划、学习记录与打卡流水、AI 简历、成长档案、AI 对话历史、站内通知与手动加入四年规划的竞赛（`competition_plan`）；前端更换专业前弹出二次确认，避免「换了专业简历里仍是后端开发工程师」。课程数据同样做了细分：理学门类下数学 / 物理 / 化学 / 生物 / 天文 / 地学 / 心理 / 统计 8 个方向各用独立课程模板（`scripts/course-templates.mjs` 的 `MAJOR_COURSES`），不再共用一套大杂烩；H2 老库通过启动时执行的幂等脚本 `db/course-seed-h2.sql` 自动删除不属于本专业的旧课程并补齐新课程，`/courses` 接口把专业课排在通识课之前。站内通知也不再使用写死的计算机方向种子：`NotificationService` 按当前用户的专业动态生成通知——竞赛提醒只在 `suitable_major` 精确列出本专业（或同方向相关）且仍在报名期的赛事中选取，学习计划通知优先引用计划里实际出现的本专业课程，画像通知只提专业名与综合得分；`GET /api/notifications` 与未读数接口会幂等补齐缺失通知，画像生成 / 学习计划生成后自动更新对应通知（替换同标题旧条目，不堆积）。
+
+竞赛与四年规划的衔接也按真实使用场景补上了：竞赛中心点「加入计划」后，学生可以选大一 / 大二 / 大三 / 大四，选择结果写入 `competition_plan`（`user_id + competition_id` 唯一，重复点击即改学年），`GET /api/plan/four-year` 返回时把加入的竞赛按学年合并成 `joinedCompetitions` 供前端展示——这份数据不写回 `ai_plan` 的 JSON，避免与学生自己加入的竞赛和 AI 生成的建议混在一起；竞赛页顶部同时显示「你已把 N 个竞赛加入 AI 成长规划」并可一键跳到四年规划。四年规划每学年的竞赛栏新增「AI 更新」与「编辑」：`POST /api/plan/four-year/competitions/refresh` 让模型只从候选竞赛里挑选（编造的名称会被过滤，未配置 Key 或输出不合格时按专业对口度、报名状态与年级难度打分取前 4），`PUT /api/plan/four-year/competitions` 支持手动增删改，每学年最多保留 8 项。换专业时 `competition_plan` 也一并清空，因为手动加入的竞赛同样依赖专业。
 
 ## 5.3 AI 动态学习计划
 
 每日任务打卡后，下次生成计划时模型会读到最近 14 天的完成率、连续打卡天数与未完成任务列表，据此重新编排后续计划：完成率低时减量，执行稳定时加量，弱项优先。
+
+学习打卡页也按反馈重做了信息层级：打卡记录不再是越滚越长的流水列表，而是紧凑的月历视图（`GET /api/study-plan/calendar?year=&month=` 按天聚合打卡与学习计划），点某一天在右侧查看当天的打卡记录与学习计划；「今日学习计划」置顶，不再被长列表挤到页面底部。今日计划同时支持两种方式：可以点「AI 帮我规划 / 重新规划」，也可以由学生自己添加、修改、删除任务（`POST/PUT/DELETE /api/study-plan/item`）。`study_plan` 新增 `source` 字段区分 AI 与 SELF，AI 重新规划只清理 `source=AI` 的计划，学生自己添加的计划始终保留。
 
 ## 5.4 AI 竞赛推荐
 
@@ -620,7 +624,7 @@ Java 空指针原文 `Cannot invoke "...getMajorId()" because "p" is null` 直�
 ## 6.1 测试
 
 ```bash
-cd backend  && mvn test     # JUnit5：145 个用例，覆盖专业方向、Prompt 构造、JWT、AI 护栏、RAG、Agent 运行时、限流器、B站资源工具、课程专业相关度、推荐位分层、种子专业覆盖率、换专业数据清理、竞赛报名入口、异常处理、简历保存清洗、教资课错配
+cd backend  && mvn test     # JUnit5：162 个用例，覆盖专业方向、Prompt 构造、JWT、AI 护栏、RAG、Agent 运行时、限流器、B站资源工具、课程专业相关度、推荐位分层、种子专业覆盖率、换专业数据清理、学习日历与自主规划、竞赛加入与四年规划竞赛刷新、竞赛报名入口、异常处理、简历保存清洗、教资课错配
 cd frontend && npm test     # Node test runner：Markdown 渲染等纯函数
 ```
 
@@ -628,7 +632,7 @@ cd frontend && npm test     # Node test runner：Markdown 渲染等纯函数
 
 | 验证项 | 结果 |
 | --- | --- |
-| 单元测试 | 145 个全部通过（含 AI 护栏 17 项、RAG 检索 9 项、Agent 运行时 5 项、限流器 6 项、B站资源工具 6 项、课程专业相关度 8 项、推荐位分层策略 5 项、种子专业覆盖率 3 项、换专业清理 3 项、竞赛报名入口策略 9 项、异常处理 4 项、简历保存清洗 4 项、教资课错配 2 项） |
+| 单元测试 | 162 个全部通过（含 AI 护栏 17 项、RAG 检索 9 项、Agent 运行时 5 项、限流器 6 项、B站资源工具 6 项、课程专业相关度 8 项、推荐位分层策略 5 项、种子专业覆盖率 3 项、换专业清理 3 项、竞赛报名入口策略 9 项、异常处理 4 项、简历保存清洗 4 项、教资课错配 2 项） |
 | 175 个专业的竞赛对口数 | 全部 ≥ 2 场，平均 16.7 场 |
 | 推荐偏差修正 | 统计学不再被推荐地质类赛事；天文学推荐为天文创新 / 挑战杯 / 数学竞赛 |
 | 竞赛报名入口 | 全新库 101/101 场返回完整报名字段；46 场「报名中」；列表 / 详情 / 推荐 / Agent 工具一致 |
@@ -691,7 +695,7 @@ docker compose up -d --build
 
 ### 已验证的事实
 
-- H2 演示档与 MySQL 生产档的 SQL 均经过 145 个单元测试与两轮真实部署验证；
+- H2 演示档与 MySQL 生产档的 SQL 均经过 162 个单元测试与两轮真实部署验证；
 - 竞赛/B站资源等种子数据采用幂等 upsert（H2 `MERGE` / MySQL `ON DUPLICATE KEY UPDATE`），两种语法各自经过脚本生成与实测，可在任意档位重复执行；
 - Docker Compose 档即 MySQL 8 真实连接验证（`docker-compose.yml` 含健康检查与初始化脚本挂载）。
 
@@ -775,11 +779,16 @@ docker compose up -d --build
 | GET/PUT | `/api/profile` | 档案读写 |
 | POST | `/api/ai/portrait` | AI 画像生成 |
 | POST | `/api/plan/four-year` | 四年规划生成 |
+| POST | `/api/plan/four-year/competitions/refresh` | 按最新竞赛库刷新某学年的竞赛建议（AI 从候选里挑，失败时规则兜底） |
+| PUT | `/api/plan/four-year/competitions` | 手动编辑某学年的竞赛列表（最多 8 项） |
 | GET | `/api/competitions` | 竞赛列表（支持 `onlyMatch` 按专业过滤，返回报名入口字段） |
+| GET/POST/DELETE | `/api/competition-plan` | 学生加入四年规划的竞赛（按学年归档 / 改学年 / 移出） |
 | GET | `/api/recommend/competitions` | 竞赛推荐（含评分与理由） |
 | GET | `/api/courses` | 课程地图 |
 | POST | `/api/study-plan/generate` | 生成学习计划 |
 | POST | `/api/study-plan/record` | 打卡 |
+| GET | `/api/study-plan/calendar?year=&month=` | 学习日历（按天聚合打卡与学习计划） |
+| POST/PUT/DELETE | `/api/study-plan/item` `/api/study-plan/item/{id}` | 学生自建 / 修改 / 删除学习计划 |
 | GET | `/api/resume` `/api/resume/generate` | 简历查看与生成 |
 | GET/POST/DELETE | `/api/growth/*` | 成长档案 |
 | **POST** | **`/api/agent/chat-stream`** | **Agent 流式对话（NDJSON 事件流）** |
@@ -801,7 +810,7 @@ zhitu-ai/
 │   ├── ai/guard/    AiGuard
 │   ├── ai/          AIService · ModelReply · PromptLibrary
 │   │                MajorDirection · CompetitionMajorMatcher
-│   ├── controller/  16 个控制器
+│   ├── controller/  20 个控制器
 │   ├── service/     FourYearPlan · StudyPlan · Resume · CompetitionRecommend
 │   └── resources/   application.yml · db/*.sql · rag/corpus.md
 ├── frontend/src/
