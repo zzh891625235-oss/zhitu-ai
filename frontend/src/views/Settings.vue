@@ -2,10 +2,19 @@
   <div class="settings-page">
     <div class="page-hero">
       <h1>API 设置</h1>
-      <p>配置你自己的 AI Key，让画像、规划、助手真正跑起来</p>
+      <p>每个账号用自己的 Key，按账号隔离；不填则使用系统默认 Key 或规则编排模式</p>
     </div>
 
     <el-card shadow="never" class="settings-card">
+      <div class="key-guide">
+        <div class="kg-title"><span class="kg-ico">🔑</span>每个账号用自己的 Key，按账号隔离</div>
+        <ul>
+          <li><b>归属隔离</b>：Key 只保存在你自己的账号下，读取接口只返回打码形式（如 <code>sk-1****abcd</code>），其他用户和管理员都看不到明文。</li>
+          <li><b>生效顺序</b>：个人 Key ＞ 系统默认 Key ＞ 本地规则编排模式；未配置时功能照常可用，页面会明确标注不是大模型输出。</li>
+          <li><b>公共 / 演示账号</b>：建议填写小额专用 Key，并在服务商控制台设置消费限额，避免额度被他人消耗。</li>
+        </ul>
+      </div>
+
       <div class="provider-tabs">
         <div class="p-tab" :class="{active:provider==='deepseek'}" @click="switchProvider('deepseek')">
           <span class="pt-icon">🔮</span>
@@ -28,8 +37,8 @@
       <el-form label-width="100px" class="settings-form">
         <el-form-item label="API Key">
           <el-input v-model="form.apiKey" type="password" show-password
-            placeholder="sk-xxxxxxxxxxxxxxxx" size="large" />
-          <div class="form-tip">你的 Key 仅保存在你自己的账号下</div>
+            :placeholder="savedKeyMask ? `已保存 ${savedKeyMask}，留空表示不修改` : 'sk-xxxxxxxxxxxxxxxx'" size="large" />
+          <div class="form-tip">你的 Key 仅保存在你自己的账号下；已保存时只回显打码形式，留空保存不会覆盖原 Key</div>
         </el-form-item>
         <el-form-item label="API 地址">
           <el-input v-model="form.apiUrl" size="large" />
@@ -53,9 +62,9 @@
         <span>{{ testResult.message }}</span>
       </div>
 
-      <div class="status-badge" :class="{ active: hasKey }">
+      <div class="status-badge" :class="statusClass">
         <span class="sb-dot"></span>
-        {{ hasKey ? '已配置个人 API Key' : '未配置个人 Key · 规则编排模式（工具调用与 RAG 溯源正常）' }}
+        {{ statusText }}
       </div>
     </el-card>
 
@@ -89,16 +98,33 @@
 </template>
 
 <script setup>
-import { ref, reactive, onMounted } from 'vue'
+import { ref, reactive, computed, onMounted } from 'vue'
 import { Connection, SuccessFilled, WarningFilled } from '@element-plus/icons-vue'
 import { getSettingsApi, saveSettingsApi, testConnectionApi } from '../api/settings'
+import { getAiStatusApi } from '../api/ai'
 import { ElMessage } from 'element-plus'
 
 const provider = ref('deepseek')
 const hasKey = ref(false)
+const savedKeyMask = ref('')
 const saving = ref(false)
 const testing = ref(false)
 const testResult = ref(null)
+const aiStatus = reactive({ configured: false, model: '', keySource: 'NONE' })
+
+const statusText = computed(() => {
+  if (aiStatus.keySource === 'USER') {
+    return `当前生效：个人 API Key${aiStatus.model ? '（' + aiStatus.model + '）' : ''} · 优先级最高`
+  }
+  if (aiStatus.keySource === 'SYSTEM') {
+    return `当前生效：系统默认 Key${aiStatus.model ? '（' + aiStatus.model + '）' : ''} · 建议填写你自己的 Key，使用个人额度`
+  }
+  return '当前未配置 Key · 规则编排模式（工具调用与 RAG 溯源正常，页面会明确标注非大模型输出）'
+})
+const statusClass = computed(() => ({
+  active: aiStatus.keySource === 'USER',
+  system: aiStatus.keySource === 'SYSTEM'
+}))
 
 const form = reactive({ apiKey: '', apiUrl: 'https://api.deepseek.com/v1', model: 'deepseek-chat' })
 
@@ -115,34 +141,53 @@ function switchProvider(key) {
   form.model = providers[key].model
 }
 
-onMounted(async () => {
+async function refreshSettings(clearKeyInput = false) {
   try {
-    const res = await getSettingsApi()
-    if (res.data.hasKey) {
-      hasKey.value = true
-      form.apiKey = res.data.apiKey
-      form.apiUrl = res.data.apiUrl || form.apiUrl
-      form.model = res.data.model || form.model
-    }
+    const d = (await getSettingsApi()).data || {}
+    hasKey.value = !!d.hasKey
+    // 接口只返回打码后的 Key；不能把打码值回填进输入框，否则再次保存会把
+    // 真实 Key 覆盖成「sk-1****abcd」这种字符串。已保存状态只用作 placeholder。
+    savedKeyMask.value = d.hasKey ? (d.apiKey || '') : ''
+    if (d.apiUrl) form.apiUrl = d.apiUrl
+    if (d.model) form.model = d.model
+    if (clearKeyInput) form.apiKey = ''
   } catch (e) {}
+}
+
+async function loadStatus() {
+  try {
+    Object.assign(aiStatus, (await getAiStatusApi()).data || {})
+  } catch (e) {}
+}
+
+onMounted(async () => {
+  await refreshSettings()
+  await loadStatus()
 })
 
 async function handleSave() {
   saving.value = true
   try {
-    await saveSettingsApi({ apiKey: form.apiKey, apiUrl: form.apiUrl, model: form.model })
-    hasKey.value = true
+    const payload = { apiUrl: form.apiUrl, model: form.model }
+    if (form.apiKey) payload.apiKey = form.apiKey
+    await saveSettingsApi(payload)
     ElMessage.success('设置已保存')
+    await refreshSettings(true)
+    await loadStatus()
   } catch (e) {} finally { saving.value = false }
 }
 
 async function handleTest() {
-  if (!form.apiKey) { ElMessage.warning('请先填写 API Key'); return }
+  if (!form.apiKey && !savedKeyMask.value) { ElMessage.warning('请先填写 API Key'); return }
   testing.value = true; testResult.value = null
   try {
-    await saveSettingsApi({ apiKey: form.apiKey, apiUrl: form.apiUrl, model: form.model })
+    const payload = { apiUrl: form.apiUrl, model: form.model }
+    if (form.apiKey) payload.apiKey = form.apiKey
+    await saveSettingsApi(payload)
+    await refreshSettings(true)
     const res = await testConnectionApi()
     testResult.value = res.data
+    await loadStatus()
   } catch (e) {} finally { testing.value = false }
 }
 </script>
@@ -154,6 +199,17 @@ async function handleTest() {
 .page-hero p { color: var(--slate-500); margin-top: 6px; font-size: 14px; }
 
 .settings-card { border-radius: var(--radius-lg); margin-bottom: 24px; }
+
+.key-guide {
+  background: var(--ocean-pale); border: 1px solid rgba(64,158,255,.18);
+  border-radius: var(--radius-sm); padding: 14px 16px; margin-bottom: 22px;
+}
+.kg-title { display: flex; align-items: center; gap: 8px; font-size: 13.5px; font-weight: 600; color: var(--slate-900); margin-bottom: 8px; }
+.kg-ico { font-size: 15px; }
+.key-guide ul { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 6px; }
+.key-guide li { font-size: 12.5px; line-height: 1.65; color: var(--slate-600, var(--slate-500)); }
+.key-guide li b { color: var(--slate-900); font-weight: 600; }
+.key-guide code { font-size: 12px; padding: 1px 5px; border-radius: 4px; background: rgba(0,0,0,.05); }
 
 .provider-tabs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 28px; }
 .p-tab {
@@ -182,8 +238,10 @@ async function handleTest() {
   background: var(--amber-pale); color: #F5C97A;
 }
 .status-badge.active { background: var(--teal-pale); color: #66BB6A; }
+.status-badge.system { background: var(--ocean-pale); color: var(--signal); }
 .sb-dot { width: 8px; height: 8px; border-radius: 50%; background: #F5A524; }
 .status-badge.active .sb-dot { background: #66BB6A; }
+.status-badge.system .sb-dot { background: var(--signal); }
 
 .info-card { background:var(--glass); border-radius: var(--radius-lg); border: 1px solid var(--border); padding: 24px; }
 .info-card h3 { font-size: 16px; color: var(--slate-900); margin-bottom: 16px; }

@@ -47,8 +47,11 @@ public class SettingsController {
 
         UserSettings settings = existing != null ? existing : new UserSettings();
         settings.setUserId(userId);
-        if (body.containsKey("apiKey") && body.get("apiKey") != null && !body.get("apiKey").isEmpty()) {
-            settings.setApiKey(body.get("apiKey"));
+        String newKey = body.get("apiKey");
+        // 打码值（如 sk-1****abcd）是读取接口回显给前端的展示形式，不能写回数据库，
+        // 否则会把真实 Key 覆盖成带星号的字符串。前端已不回填，这里再兜一道服务端防线。
+        if (newKey != null && !newKey.trim().isEmpty() && !newKey.contains("****")) {
+            settings.setApiKey(newKey.trim());
         }
         if (body.containsKey("apiUrl")) settings.setApiUrl(body.get("apiUrl"));
         if (body.containsKey("model")) settings.setModel(body.get("model"));

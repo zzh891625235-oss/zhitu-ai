@@ -1,11 +1,17 @@
 <template>
   <div class="dashboard">
-    <!-- 未配置 AI Key 时的引导：先让用户知道当前是规则模板，再引导去配置 -->
-    <div class="ai-guide" v-if="aiConfigured === false">
+    <!-- 未配置个人 Key / 仅使用系统默认 Key 时的引导：每个账号都可以用自己的 Key -->
+    <div class="ai-guide" v-if="aiConfigured === false || aiKeySource === 'SYSTEM'">
       <el-icon :size="16"><InfoFilled /></el-icon>
       <div class="ag-text">
-        <b>智能引擎运行中 · 规则编排模式</b>
-        <span>无需 API Key，Agent 已通过 9 个只读工具真实查询档案、课程、竞赛与打卡数据；配置 API Key 后可升级为大模型深度推理。</span>
+        <template v-if="aiConfigured === false">
+          <b>智能引擎运行中 · 规则编排模式</b>
+          <span>无需 API Key，Agent 已通过 9 个只读工具真实查询档案、课程、竞赛与打卡数据；在「API 设置」填写你自己的 Key（仅保存在本人账号下，按账号隔离）后可升级为大模型深度推理。</span>
+        </template>
+        <template v-else>
+          <b>已接入真实大模型 · 系统默认 Key</b>
+          <span>当前由系统默认 Key 兜底；你也可以在「API 设置」填写自己的 Key，使用个人额度并优先于系统 Key（Key 仅保存在本人账号下）。</span>
+        </template>
       </div>
       <el-button type="primary" size="small" @click="$router.push('/home/settings')">去配置</el-button>
     </div>
@@ -62,7 +68,7 @@
 import { ref,computed,onMounted,onUnmounted,nextTick,watch } from 'vue'; import { useRouter } from 'vue-router'; import { ElMessage } from 'element-plus'; import { useUserStore } from '../stores/user'; import { Medal,Reading,TrophyBase,Timer,InfoFilled } from '@element-plus/icons-vue'; import * as echarts from 'echarts/core'; import { RadarChart } from 'echarts/charts'; import { RadarComponent,TooltipComponent } from 'echarts/components'; import { CanvasRenderer } from 'echarts/renderers'; import { getProfileApi,getPortraitApi } from '../api/profile'; import { getPlanApi,generatePlanApi } from '../api/plan'; import { getStudyPlanApi } from '../api/studyplan'; import { getAiStatusApi } from '../api/ai'
 // 按需注册 ECharts 模块，避免把整个 echarts（约 1MB）打进首屏包
 echarts.use([RadarChart,RadarComponent,TooltipComponent,CanvasRenderer])
-const userStore=useUserStore(); const router=useRouter(); const radarChart=ref(null); const profile=ref(null); const profileLoaded=ref(false); const portrait=ref(null); const hasPlan=ref(false); const hasRecords=ref(false); const aiConfigured=ref(null); let chartInstance=null
+const userStore=useUserStore(); const router=useRouter(); const radarChart=ref(null); const profile=ref(null); const profileLoaded=ref(false); const portrait=ref(null); const hasPlan=ref(false); const hasRecords=ref(false); const aiConfigured=ref(null); const aiKeySource=ref('NONE'); let chartInstance=null
 const majorName=computed(()=>profile.value?.majorName||'')
 const overall=computed(()=>{const s=portrait.value?.scores;if(!s)return 0;const v=[s.programming,s.algorithm,s.project,s.competition,s.ai,s.english].filter(x=>x>0);return v.length?Math.round(v.reduce((a,b)=>a+b)/v.length):0})
 const h=new Date().getHours(); const greetingText=computed(()=>h<12?'早上好':h<18?'下午好':'晚上好')
@@ -87,7 +93,7 @@ async function handleLoopAction(){
 }
 const stats=computed(()=>[{icon:Medal,value:overall.value+'分',label:'综合能力',bg:'rgba(139,195,74,.12)',color:'#8BC34A'},{icon:Reading,value:'12门',label:'推荐课程',bg:'rgba(102,187,106,.08)',color:'#66BB6A'},{icon:TrophyBase,value:'6个',label:'推荐竞赛',bg:'rgba(168,85,247,.12)',color:'#A855F7'},{icon:Timer,value:loopPercent.value+'%',label:'闭环完成',bg:'rgba(239,83,80,.08)',color:'#EF5350'}])
 const quicks=[{icon:'🎯',label:'四年规划',to:'/home/plan'},{icon:'📖',label:'知识地图',to:'/home/courses'},{icon:'🏆',label:'竞赛报名',to:'/home/competitions?register=1'},{icon:'🤖',label:'AI助手',to:'/home/assistant'},{icon:'📊',label:'学习打卡',to:'/home/growth'},{icon:'📄',label:'AI简历',to:'/home/resume'}]
-onMounted(async()=>{try{profile.value=(await getProfileApi()).data||null}catch(e){}finally{profileLoaded.value=true}try{portrait.value=(await getPortraitApi()).data||null}catch(e){}try{hasPlan.value=!!(await getPlanApi()).data}catch(e){}try{const p=(await getStudyPlanApi()).data;hasRecords.value=Array.isArray(p)&&p.length>0}catch(e){}try{aiConfigured.value=(await getAiStatusApi()).data?.configured===true}catch(e){}await nextTick();renderRadar();window.addEventListener('resize',handleResize)})
+onMounted(async()=>{try{profile.value=(await getProfileApi()).data||null}catch(e){}finally{profileLoaded.value=true}try{portrait.value=(await getPortraitApi()).data||null}catch(e){}try{hasPlan.value=!!(await getPlanApi()).data}catch(e){}try{const p=(await getStudyPlanApi()).data;hasRecords.value=Array.isArray(p)&&p.length>0}catch(e){}try{const st=(await getAiStatusApi()).data||{};aiConfigured.value=st.configured===true;aiKeySource.value=st.keySource||'NONE'}catch(e){}await nextTick();renderRadar();window.addEventListener('resize',handleResize)})
 onUnmounted(()=>{window.removeEventListener('resize',handleResize);if(chartInstance){chartInstance.dispose();chartInstance=null}})
 watch(portrait,async()=>{await nextTick();renderRadar()})
 function handleResize(){chartInstance?.resize()}

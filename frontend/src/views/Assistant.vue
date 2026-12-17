@@ -12,8 +12,15 @@
       </div>
       <div class="ai-mode" :class="aiStatus.configured ? 'online' : 'offline'">
         <span class="mode-dot"></span>
-        <span v-if="aiStatus.configured">已接入真实大模型 · {{ aiStatus.model }}</span>
-        <span v-else>规则编排模式 · 工具调用与 RAG 溯源正常，配置 Key 可升级为大模型深度推理</span>
+        <span v-if="aiStatus.configured">
+          已接入真实大模型 · {{ aiStatus.model }}
+          <template v-if="aiStatus.keySource === 'USER'"> · 使用你配置的个人 Key</template>
+          <template v-else-if="aiStatus.keySource === 'SYSTEM'"> · 系统默认 Key</template>
+          <router-link v-if="aiStatus.keySource !== 'USER'" to="/home/settings" class="mode-link">填写自己的 Key</router-link>
+        </span>
+        <span v-else>
+          规则编排模式 · 工具调用与 RAG 溯源正常，<router-link to="/home/settings" class="mode-link">配置你自己的 Key</router-link> 可升级为大模型深度推理
+        </span>
       </div>
     </div>
 
@@ -313,6 +320,7 @@ onMounted(async () => {
 .ai-mode.online { background: rgba(102,187,106,.10); color: #66BB6A; }
 .ai-mode.offline { background: rgba(139,195,74,.09); color: #A5D66F; }
 .mode-dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+.mode-link { color: inherit; font-weight: 600; text-decoration: underline; text-underline-offset: 2px; margin-left: 4px; }
 
 .assistant-layout { display: grid; grid-template-columns: 240px 1fr; gap: 20px; margin-bottom: 40px; }
 

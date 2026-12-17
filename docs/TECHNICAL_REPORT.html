@@ -518,9 +518,16 @@ Prompt</strong>，上下文成本随字段数线性增长，而实际上一次�
 的对话、流式对话、<strong>带工具声明的对话</strong>、<strong>多模态图像理解</strong>、服务状态上报。</p>
 <h3 id="三个稳定性设计">4.2.2 三个稳定性设计</h3>
 <p><strong>(1) Key 的优先级链</strong></p>
-<pre><code>学生自己的 Key（API 设置页）  &gt;  系统 Key（环境变量）</code></pre>
-<p>这让没有 Key
-的评审者可以直接体验内置离线模式，而希望看到真实大模型效果的用户可以自行接入，互不干扰。</p>
+<pre><code>学生自己的 Key（API 设置页）  &gt;  系统 Key（环境变量）  &gt;  本地规则编排</code></pre>
+<p>优先级从上到下生效：学生自己在「API 设置」页填写的 Key 按
+<code>user_id</code> 存于 <code>user_settings</code>
+表，只对本人生效，读取接口只返回打码形式（如
+<code>sk-2****4d44</code>），管理员与其它用户均看不到明文；系统
+Key（<code>AI_API_KEY</code>
+环境变量）仅作为未配置个人 Key 用户的兜底；两者都没有时进入离线规则编排模式。<code>/api/ai/status</code>
+的 <code>keySource</code> 如实返回 <code>USER / SYSTEM / NONE</code>，首页与
+AI 助手页据此显示当前生效来源并引导填写自己的 Key。公共 /
+演示账号建议使用<strong>小额专用 Key 并设置消费限额</strong>，避免额度被他人消耗。</p>
 <p><strong>(2) 诚实降级</strong></p>
 <p>调用失败重试耗尽后自动降级到规则编排，并通过
 <code>/api/ai/status</code> 的 <code>lastCallReal</code>

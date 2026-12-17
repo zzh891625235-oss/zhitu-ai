@@ -348,6 +348,8 @@
   "model": "deepseek-chat", "hasKey": true }
 ```
 
+> **Key 归属与隔离**：配置按 `userId` 存在 `user_settings` 表，只对本人生效；读取接口只返回打码后的 `apiKey`（如 `sk-1****abcd`），前端不得把打码值再次提交保存（会覆盖真实 Key），留空 `apiKey` 表示不修改。其他用户与管理员接口均不返回明文 Key。生效顺序：个人 Key（`keySource=USER`）＞ 系统 `AI_API_KEY`（`SYSTEM`，仅对未配置个人 Key 的用户兜底）＞ 本地规则编排（`NONE`）。公共 / 演示账号建议使用小额专用 Key 并设置消费限额。
+
 **测试连接响应 `data`**
 
 ```json
