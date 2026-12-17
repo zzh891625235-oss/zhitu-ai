@@ -1,6 +1,7 @@
 package com.zhitu.controller;
 
 import com.zhitu.dto.Result;
+import com.zhitu.service.NotificationService;
 import com.zhitu.service.StudyPlanService;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
@@ -13,9 +14,11 @@ import java.util.Map;
 public class StudyPlanController {
 
     private final StudyPlanService planService;
+    private final NotificationService notificationService;
 
-    public StudyPlanController(StudyPlanService planService) {
+    public StudyPlanController(StudyPlanService planService, NotificationService notificationService) {
         this.planService = planService;
+        this.notificationService = notificationService;
     }
 
     /** 生成/刷新学习计划 */
@@ -23,7 +26,10 @@ public class StudyPlanController {
     public Result<List<Map<String, Object>>> generatePlan(Authentication auth,
                                                            @RequestParam(defaultValue = "7") int days) {
         Long userId = (Long) auth.getPrincipal();
-        return Result.success("学习计划已生成", planService.generateStudyPlan(userId, days));
+        List<Map<String, Object>> plans = planService.generateStudyPlan(userId, days);
+        // 生成计划后同步站内通知，文案引用计划里实际出现的本专业课程
+        notificationService.notifyStudyPlanGenerated(userId, plans);
+        return Result.success("学习计划已生成", plans);
     }
 
     /** 获取当前计划 */

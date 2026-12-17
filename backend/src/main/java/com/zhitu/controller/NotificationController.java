@@ -4,6 +4,7 @@ import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.zhitu.dto.Result;
 import com.zhitu.entity.Notification;
 import com.zhitu.mapper.NotificationMapper;
+import com.zhitu.service.NotificationService;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
@@ -19,15 +20,19 @@ import java.util.Map;
 public class NotificationController {
 
     private final NotificationMapper notificationMapper;
+    private final NotificationService notificationService;
 
-    public NotificationController(NotificationMapper notificationMapper) {
+    public NotificationController(NotificationMapper notificationMapper,
+                                  NotificationService notificationService) {
         this.notificationMapper = notificationMapper;
+        this.notificationService = notificationService;
     }
 
-    /** 通知列表（最新 20 条） */
+    /** 通知列表（最新 20 条）；打开面板时按当前专业补齐缺失的通知 */
     @GetMapping
     public Result<List<Notification>> list(Authentication auth) {
         Long userId = (Long) auth.getPrincipal();
+        notificationService.ensureForUser(userId);
         List<Notification> list = notificationMapper.selectList(
             new LambdaQueryWrapper<Notification>()
                 .eq(Notification::getUserId, userId)
@@ -40,6 +45,9 @@ public class NotificationController {
     @GetMapping("/unread-count")
     public Result<Map<String, Object>> unreadCount(Authentication auth) {
         Long userId = (Long) auth.getPrincipal();
+        // 首次进入 / 换专业后通知为空，这里按当前专业补齐后再统计未读数，
+        // 否则红点一直为 0、用户不知道有新通知
+        notificationService.ensureForUser(userId);
         Long count = notificationMapper.selectCount(
             new LambdaQueryWrapper<Notification>()
                 .eq(Notification::getUserId, userId)

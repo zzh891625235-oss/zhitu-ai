@@ -306,7 +306,7 @@ zhitu-ai/
 ## 九、测试
 
 ```bash
-cd backend  && mvn test      # JUnit5：138 个用例（专业方向、课程相关度、报名入口、异常兜底、简历保存、Prompt、JWT、AI 护栏、RAG、Agent 运行时、限流器）
+cd backend  && mvn test      # JUnit5：145 个用例（专业方向、课程相关度、报名入口、异常兜底、简历保存、Prompt、JWT、AI 护栏、RAG、Agent 运行时、限流器）
 cd frontend && npm test      # Node test runner：Markdown 渲染等纯函数
 ```
 

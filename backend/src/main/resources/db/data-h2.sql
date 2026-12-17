@@ -1063,12 +1063,11 @@ INSERT INTO resume (user_id, content, template) VALUES
  '{"name":"林知途","education":{"school":"华中科技大学","major":"计算机科学与技术","grade":"大二"},"skills":["Java / Spring Boot","MySQL 与索引优化","Vue 3 / Vite","Git 协作开发","Linux 常用命令"],"courses":["数据结构","数据库原理","Java程序设计","Web前端开发","Spring Boot框架"],"projects":["校园二手交易平台 — Spring Boot + Vue 3 前后端分离，独立完成数据库设计与后端接口开发","个人博客系统 — Vue 3 + Vite 实现 Markdown 渲染与标签检索，已部署上线"],"competitions":["蓝桥杯省赛三等奖"],"certificates":["大学英语四级（CET-4）538分","校级一等奖学金"],"advantages":"具备扎实的 Java 与数据库基础，有两个完整的前后端分离项目经验，学习能力强，能快速上手新框架。","targetPosition":"Java 后端开发工程师（实习）"}',
  'DEFAULT');
 
--- 站内通知
-DELETE FROM notification WHERE user_id = (SELECT id FROM user WHERE phone = '13800000000' LIMIT 1);
-INSERT INTO notification (user_id, title, content, is_read) VALUES
-((SELECT id FROM user WHERE phone = '13800000000' LIMIT 1), '蓝桥杯报名即将截止', '你关注的「蓝桥杯全国软件和信息技术专业人才大赛」报名将于 40 天后截止，建议尽快完成报名并开始刷题。', 0),
-((SELECT id FROM user WHERE phone = '13800000000' LIMIT 1), 'AI 画像已更新', '系统根据你最新的学习记录更新了学生画像，算法能力得分较上次提升 8 分。', 0),
-((SELECT id FROM user WHERE phone = '13800000000' LIMIT 1), '本周学习计划已生成', 'AI 根据你的课程进度生成了 7 天学习计划，其中「数据结构」被识别为当前优先级最高的科目。', 1);
+-- 站内通知：不再写死种子数据。
+-- 以前这里固定插入「蓝桥杯 / 算法能力 / 数据结构」三条计算机方向的通知，
+-- 非计算机专业（或换到其它专业的演示账号）也会看到，属于跨专业数据污染。
+-- 现在由 NotificationService 按当前用户的专业动态生成：
+-- 对口竞赛提醒 + 引用本专业课程的学习计划通知 + 画像更新提醒。
 
 -- ============================================================
 -- 种子数据写入完成

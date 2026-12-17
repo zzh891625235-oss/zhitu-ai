@@ -6,6 +6,7 @@ import com.zhitu.dto.Result;
 import com.zhitu.entity.Major;
 import com.zhitu.entity.StudentProfile;
 import com.zhitu.mapper.MajorMapper;
+import com.zhitu.service.NotificationService;
 import com.zhitu.service.StudentProfileService;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
@@ -26,12 +27,14 @@ public class ProfileController {
     private final StudentProfileService profileService;
     private final MajorMapper majorMapper;
     private final ObjectMapper objectMapper;
+    private final NotificationService notificationService;
 
     public ProfileController(StudentProfileService profileService, MajorMapper majorMapper,
-                             ObjectMapper objectMapper) {
+                             ObjectMapper objectMapper, NotificationService notificationService) {
         this.profileService = profileService;
         this.majorMapper = majorMapper;
         this.objectMapper = objectMapper;
+        this.notificationService = notificationService;
     }
 
     /** 保存/更新档案 */
@@ -70,6 +73,8 @@ public class ProfileController {
     public Result<Map<String, Object>> generatePortrait(Authentication auth) {
         Long userId = (Long) auth.getPrincipal();
         Map<String, Object> portrait = profileService.generatePortrait(userId);
+        // 画像更新后写入一条与当前专业相关的站内通知（替换旧的一条，不堆积）
+        notificationService.notifyPortraitUpdated(userId, portrait);
         return Result.success("AI画像生成成功", portrait);
     }
 
