@@ -2,7 +2,7 @@
 
 > 让每一名大学生，都拥有一份真正属于自己的大学四年成长路线。
 >
-> 2026 第九届传智杯 · AI WEB 网页开发挑战赛（智慧教育方向）参赛作品
+> 2026 第九届传智杯全国大学生数智创新与 AI 应用大赛 · AI WEB 网页开发挑战赛（选题方向：智慧教育）参赛作品
 
 **一句话概括 AI 能力**：本项目的 AI 不是「接了 API 的聊天框」，而是一个**会自己查学生数据、自己查知识库、并且把依据摆给你看的成长 Agent**——它通过 Function Calling 真实调用 9 个工具读取你的档案、课程、B站公开课、竞赛、打卡记录，用 RAG 检索本地知识库做事实支撑，最后把「引用来源 + 工具调用轨迹 + 事实校验结果」一并展示出来供你核对。
 
@@ -27,7 +27,7 @@
 | 账号 | 密码 | 说明 |
 | --- | --- | --- |
 | `13800000000` | `123456` | 学生「林知途」，华中科技大学 · 计算机科学与技术 · 大二，已有完整演示数据 |
-| `13900000000` | `123456` | 另一名学生账号，可用于验证数据隔离 |
+| `13900000000` | `123456` | 管理员账号，可进入「管理后台」查看用户与数据概览 |
 
 > **未配置 API Key 时**：平台进入「本地规则编排」模式，**工具照样真实执行、数据照样来自数据库**，页面会明确标注当前不是大模型输出。评委在完全没有 Key 的情况下也能完整体验全部功能。
 >
@@ -149,6 +149,7 @@ ai:
 | `get_growth_records` | 成长档案 | 简历能写什么 |
 | `search_knowledge_base` | RAG 知识库 | 方法论与流程咨询 |
 | `get_four_year_plan` | 已生成的四年规划 | 保持建议连贯 |
+| `search_bilibili_courses` | B 站公开课库（262 门） | 按专业严格匹配推荐对口课程 |
 
 工具统统**只读**，`userId` 贯穿所有查询——Agent 不能改数据，也看不到别人的数据。
 
@@ -248,7 +249,7 @@ docker compose up -d --build
 zhitu-ai/
 ├── backend/src/main/java/com/zhitu/
 │   ├── ai/
-│   │   ├── agent/     AgentRuntime · ToolRegistry · RulePlanner · OfflineComposer · tools×8
+│   │   ├── agent/     AgentRuntime · ToolRegistry · RulePlanner · OfflineComposer · tools×9
 │   │   ├── rag/       RagService（混合检索）
 │   │   ├── guard/     AiGuard（注入防护 / 防幻觉 / JSON 修复）
 │   │   └──            AIService · PromptLibrary · MajorDirection · CompetitionMajorMatcher
@@ -256,7 +257,7 @@ zhitu-ai/
 │   ├── service/       FourYearPlan · StudyPlan · Resume · CompetitionRecommend
 │   └── resources/     application.yml · db/*.sql · rag/corpus.md · static/(前端产物)
 ├── frontend/src/
-│   ├── views/         13 个业务页面
+│   ├── views/         15 个页面
 │   ├── components/    AppBackground · AgentTrace · ImageRecordImport · VoiceBar
 │   ├── api/           agent.js（事件流）· ai.js · plan.js ...
 │   └── utils/         speech.js · markdown.js · request.js
@@ -365,4 +366,4 @@ cd frontend && npm test      # Node test runner：Markdown 渲染等纯函数
 
 国赛作品提交材料包含**代码仓库**：须托管于 GitHub / Gitee 并设为 Public，保留完整 Git 提交历史，README 需含项目介绍、技术架构、安装运行指南与团队信息，并提供环境变量模板与依赖清单。
 
-本项目已备齐：根目录 `README.md`、`.env.example`、`docs/环境配置说明.md`、`docs/代码仓库与提交说明.md`、`docs/GIT_HISTORY.txt`（完整提交历史）、`scripts/publish-repo.bat`。**已发布 Public 仓库：https://github.com/zzh891625235-oss/zhitu-ai**（匿名访问验证通过）。`智途AI-Git仓库-可直接推送.zip`（含 `.git`）作为完整历史离线备份保留，提交版 zip 不含 `.git`。表单第 5 项仍填网盘链接，两者都要交。
+本项目已备齐：根目录 `README.md`、`.env.example`、`docs/环境配置说明.md`、`docs/代码仓库与提交说明.md`、`docs/GIT_HISTORY.txt`（完整提交历史）、`scripts/publish-repo.bat`。**已发布 Public 仓库：https://github.com/zzh891625235-oss/zhitu-ai**（匿名访问验证通过）。`智途AI-Git仓库-最新可推送.zip`（含 `.git`）作为完整历史离线备份保留，提交版 zip 不含 `.git`。表单第 5 项仍填网盘链接，两者都要交。

@@ -795,7 +795,7 @@ docker compose up -d --build
 zhitu-ai/
 ├── backend/src/main/java/com/zhitu/
 │   ├── ai/agent/    AgentRuntime · ToolRegistry · RulePlanner
-│   │                OfflineComposer · ToolOutcome · tools×8
+│   │                OfflineComposer · ToolOutcome · tools×9
 │   ├── ai/rag/      RagService
 │   ├── ai/guard/    AiGuard
 │   ├── ai/          AIService · ModelReply · PromptLibrary
@@ -804,7 +804,7 @@ zhitu-ai/
 │   ├── service/     FourYearPlan · StudyPlan · Resume · CompetitionRecommend
 │   └── resources/   application.yml · db/*.sql · rag/corpus.md
 ├── frontend/src/
-│   ├── views/       13 个业务页面
+│   ├── views/       15 个页面
 │   ├── components/  AppBackground · AgentTrace · ImageRecordImport · VoiceBar
 │   ├── api/         agent.js（事件流）· ai.js · plan.js ...
 │   └── utils/       speech.js · markdown.js · request.js
@@ -816,4 +816,4 @@ zhitu-ai/
 
 ---
 
-*本文档为 2026 第九届传智杯 AI WEB 网页开发挑战赛参赛作品技术文档。*
+*本文档为 2026 第九届传智杯全国大学生数智创新与 AI 应用大赛 · AI WEB 网页开发挑战赛参赛作品技术文档。*
