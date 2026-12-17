@@ -10,8 +10,11 @@ import org.springframework.stereotype.Component;
 import javax.sql.DataSource;
 import java.sql.Connection;
 import java.sql.DatabaseMetaData;
+import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.Statement;
+import java.util.ArrayList;
+import java.util.List;
 
 /**
  * 启动时的数据库结构自检。
@@ -43,6 +46,16 @@ public class SchemaMigration implements ApplicationRunner {
         {"competition", "recommend_days", "INT DEFAULT 30"}
     };
 
+    private static final String CREATE_STUDY_CHECKIN =
+        "CREATE TABLE IF NOT EXISTS study_checkin ("
+        + "id BIGINT NOT NULL AUTO_INCREMENT,"
+        + "user_id BIGINT NOT NULL,"
+        + "course_id BIGINT,"
+        + "content TEXT,"
+        + "minutes INT DEFAULT 0,"
+        + "created_at DATETIME DEFAULT CURRENT_TIMESTAMP,"
+        + "PRIMARY KEY (id))";
+
     private final DataSource dataSource;
 
     public SchemaMigration(DataSource dataSource) {
@@ -71,10 +84,87 @@ public class SchemaMigration implements ApplicationRunner {
             } else {
                 log.info("数据库结构自检通过");
             }
+            ensureStudyCheckin(conn);
         } catch (Exception e) {
             // 自检失败不应阻止应用启动：数据库连不上时，
             // 业务查询会给出更具体、更易定位的错误
             log.warn("数据库结构自检未完成：{}", e.getMessage());
+        }
+    }
+
+    /**
+     * 学习打卡流水表：老版本只有 learning_record（按课程累计，会覆盖内容），
+     * 升级后新增 study_checkin 保存每一次打卡。这里负责建表，并把已有学习记录
+     * 回填成流水，保证老用户升级后页面立刻能看到历史打卡。
+     */
+    private void ensureStudyCheckin(Connection conn) {
+        try (Statement statement = conn.createStatement()) {
+            statement.executeUpdate(CREATE_STUDY_CHECKIN);
+        } catch (Exception e) {
+            log.warn("创建 study_checkin 表失败：{}", e.getMessage());
+            return;
+        }
+        try (Statement statement = conn.createStatement();
+             ResultSet rs = statement.executeQuery("SELECT COUNT(*) FROM study_checkin")) {
+            if (rs.next() && rs.getLong(1) > 0) {
+                return;
+            }
+        } catch (Exception e) {
+            log.warn("统计 study_checkin 失败：{}", e.getMessage());
+            return;
+        }
+        boolean hasLearningRecord;
+        try {
+            hasLearningRecord = tableExists(conn, "learning_record");
+        } catch (Exception e) {
+            log.warn("检查 learning_record 表失败：{}", e.getMessage());
+            return;
+        }
+        if (!hasLearningRecord) {
+            return;
+        }
+        List<Object[]> rows = new ArrayList<>();
+        try (Statement statement = conn.createStatement();
+             ResultSet rs = statement.executeQuery(
+                 "SELECT user_id, course_id, notes, study_minutes, created_at FROM learning_record ORDER BY id")) {
+            while (rs.next()) {
+                rows.add(new Object[]{
+                    rs.getLong("user_id"),
+                    rs.getObject("course_id"),
+                    rs.getString("notes"),
+                    rs.getInt("study_minutes"),
+                    rs.getTimestamp("created_at")
+                });
+            }
+        } catch (Exception e) {
+            log.warn("读取 learning_record 失败：{}", e.getMessage());
+            return;
+        }
+        if (rows.isEmpty()) {
+            return;
+        }
+        String sql = "INSERT INTO study_checkin (user_id, course_id, content, minutes, created_at) VALUES (?, ?, ?, ?, ?)";
+        try (PreparedStatement ps = conn.prepareStatement(sql)) {
+            for (Object[] row : rows) {
+                ps.setLong(1, (Long) row[0]);
+                if (row[1] == null) {
+                    ps.setNull(2, java.sql.Types.BIGINT);
+                } else {
+                    ps.setLong(2, ((Number) row[1]).longValue());
+                }
+                ps.setString(3, (String) row[2]);
+                ps.setInt(4, ((Number) row[3]).intValue());
+                if (row[4] == null) {
+                    ps.setTimestamp(5, new java.sql.Timestamp(System.currentTimeMillis()));
+                } else {
+                    ps.setTimestamp(5, (java.sql.Timestamp) row[4]);
+                }
+                ps.addBatch();
+            }
+            ps.executeBatch();
+            log.info("已将 {} 条历史学习记录回填为打卡流水（study_checkin）", rows.size());
+        } catch (Exception e) {
+            log.warn("回填 study_checkin 失败：{}", e.getMessage());
         }
     }
 

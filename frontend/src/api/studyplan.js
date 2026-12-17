@@ -25,3 +25,12 @@ export function generateStudyPlanApi(days = 7) {
 export function recordStudyApi(data) {
   return request.post('/study-plan/record', data)
 }
+
+/**
+ * 最近学习打卡记录（每次打卡一条，按时间倒序）
+ * @param {number} [limit] 返回条数上限，默认 20
+ * @returns {Promise<object>} 统一响应体 {code,message,data}
+ */
+export function getStudyRecordsApi(limit = 20) {
+  return request.get('/study-plan/records', { params: { limit } })
+}

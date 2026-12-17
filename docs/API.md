@@ -180,27 +180,46 @@
 | --- | --- | --- | --- |
 | POST | `/study-plan/generate?days=7` | 生成 / 刷新未来 N 天计划 | 需要 |
 | GET | `/study-plan` | 获取当前计划 | 需要 |
-| POST | `/study-plan/record` | 记录学习并触发 AI 分析 | 需要 |
+| POST | `/study-plan/record` | 学习打卡，记录学习并触发 AI 分析 | 需要 |
+| GET | `/study-plan/records?limit=20` | 最近学习打卡记录（按时间倒序） | 需要 |
 
-**记录学习请求体**
+**打卡请求体**
 
 ```json
 { "content": "复习线性表", "minutes": 45, "courseId": 3 }
 ```
 
 `minutes` 缺省 30，`courseId` 缺省 1；两类取值都做了宽松转换，传 `null` 或字符串不会报错。
+每次打卡都会在 `study_checkin` 表新增一条流水（同一门课多次打卡各自保留），同时累加到 `learning_record` 的课程进度。
 
-**分析响应 `data`**
+**打卡响应 `data`（AI 学习分析）**
 
 ```json
 {
-  "level": "good",
-  "emoji": "👍",
-  "comment": "本周学习节奏稳定…",
-  "suggestion": "建议下周把算法练习提到每天 1 小时",
   "totalMinutes": 320,
-  "completedCount": 5
+  "coursesCovered": 4,
+  "recordCount": 8,
+  "consistency": "学习时间偏少，建议每天至少坚持1小时",
+  "suggestion": "继续保持多样化的学习节奏，注意复习巩固",
+  "mood": "good"
 }
+```
+
+`recordCount` 为累计打卡次数。
+
+**打卡记录响应 `data`**
+
+```json
+[
+  {
+    "id": 12,
+    "courseId": 3,
+    "courseName": "数据结构",
+    "content": "复习线性表",
+    "minutes": 45,
+    "time": "2026-12-17 23:35"
+  }
+]
 ```
 
 ---

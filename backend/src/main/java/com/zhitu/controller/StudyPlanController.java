@@ -33,6 +33,14 @@ public class StudyPlanController {
         return Result.success(planService.getCurrentPlan(userId));
     }
 
+    /** 最近学习打卡记录（用于页面回看，按时间倒序） */
+    @GetMapping("/study-plan/records")
+    public Result<List<Map<String, Object>>> getRecords(Authentication auth,
+                                                        @RequestParam(defaultValue = "20") int limit) {
+        Long userId = (Long) auth.getPrincipal();
+        return Result.success(planService.listRecentCheckins(userId, limit));
+    }
+
     /** 记录学习 + AI分析 */
     @PostMapping("/study-plan/record")
     public Result<Map<String, Object>> record(Authentication auth,

@@ -12,4 +12,7 @@ public interface StudyPlanService {
 
     /** 记录今日学习并触发AI分析 */
     Map<String, Object> recordAndAnalyze(Long userId, String content, int minutes, int courseId);
+
+    /** 最近的学习打卡记录（按时间倒序） */
+    List<Map<String, Object>> listRecentCheckins(Long userId, int limit);
 }

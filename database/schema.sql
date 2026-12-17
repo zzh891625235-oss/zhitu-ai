@@ -186,6 +186,20 @@ CREATE TABLE IF NOT EXISTS learning_record (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- ============================================================
+-- 学习打卡流水表（每次打卡一行，用于回看打卡记录）
+-- ============================================================
+CREATE TABLE IF NOT EXISTS study_checkin (
+    id BIGINT NOT NULL AUTO_INCREMENT,
+    user_id BIGINT NOT NULL,
+    course_id BIGINT,
+    content TEXT,
+    minutes INT DEFAULT 0,
+    created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (id),
+    KEY idx_user_time (user_id, created_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- ============================================================
 -- 每日学习计划表（打卡 + AI 动态调整）
 -- ============================================================
 CREATE TABLE IF NOT EXISTS study_plan (
@@ -411,6 +425,13 @@ CALL zhitu_sync_column('learning_record', 'study_minutes', 'INT DEFAULT 0');
 CALL zhitu_sync_column('learning_record', 'status', 'VARCHAR(20)');
 CALL zhitu_sync_column('learning_record', 'notes', 'TEXT');
 CALL zhitu_sync_column('learning_record', 'created_at', 'DATETIME DEFAULT CURRENT_TIMESTAMP');
+
+-- study_checkin
+CALL zhitu_sync_column('study_checkin', 'user_id', 'BIGINT');
+CALL zhitu_sync_column('study_checkin', 'course_id', 'BIGINT');
+CALL zhitu_sync_column('study_checkin', 'content', 'TEXT');
+CALL zhitu_sync_column('study_checkin', 'minutes', 'INT DEFAULT 0');
+CALL zhitu_sync_column('study_checkin', 'created_at', 'DATETIME DEFAULT CURRENT_TIMESTAMP');
 
 -- study_plan
 CALL zhitu_sync_column('study_plan', 'user_id', 'BIGINT');

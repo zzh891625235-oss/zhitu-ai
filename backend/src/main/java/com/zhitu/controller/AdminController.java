@@ -38,6 +38,7 @@ public class AdminController {
     private final ResumeMapper resumeMapper;
     private final GrowthRecordMapper growthMapper;
     private final LearningRecordMapper learningMapper;
+    private final StudyCheckinMapper studyCheckinMapper;
     private final StudyPlanMapper studyPlanMapper;
     private final UserSettingsMapper settingsMapper;
     private final NotificationMapper notificationMapper;
@@ -230,6 +231,7 @@ public class AdminController {
         growthMapper.delete(new LambdaQueryWrapper<GrowthRecord>().eq(GrowthRecord::getUserId, id));
         studyPlanMapper.delete(new LambdaQueryWrapper<StudyPlan>().eq(StudyPlan::getUserId, id));
         learningMapper.delete(new LambdaQueryWrapper<LearningRecord>().eq(LearningRecord::getUserId, id));
+        studyCheckinMapper.delete(new LambdaQueryWrapper<StudyCheckin>().eq(StudyCheckin::getUserId, id));
         aiChatMapper.delete(new LambdaQueryWrapper<AiChat>().eq(AiChat::getUserId, id));
         aiPlanMapper.delete(new LambdaQueryWrapper<AiPlan>().eq(AiPlan::getUserId, id));
         resumeMapper.delete(new LambdaQueryWrapper<Resume>().eq(Resume::getUserId, id));

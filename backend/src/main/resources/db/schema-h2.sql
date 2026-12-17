@@ -185,6 +185,20 @@ CREATE TABLE IF NOT EXISTS learning_record (
 );
 
 -- ============================================================
+-- 学习打卡流水表（每次打卡一行，用于回看打卡记录）
+-- ============================================================
+CREATE TABLE IF NOT EXISTS study_checkin (
+    id BIGINT NOT NULL AUTO_INCREMENT,
+    user_id BIGINT NOT NULL,
+    course_id BIGINT,
+    content TEXT,
+    minutes INT DEFAULT 0,
+    created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (id),
+    KEY study_checkin__idx_user_time(user_id, created_at)
+);
+
+-- ============================================================
 -- 每日学习计划表（打卡 + AI 动态调整）
 -- ============================================================
 CREATE TABLE IF NOT EXISTS study_plan (

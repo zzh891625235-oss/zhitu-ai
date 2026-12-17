@@ -12,23 +12,30 @@ import com.zhitu.service.StudyPlanService;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
 import java.util.*;
+import java.util.stream.Collectors;
 
 @Service
 public class StudyPlanServiceImpl implements StudyPlanService {
 
     private final StudyPlanMapper planMapper;
     private final LearningRecordMapper recordMapper;
+    private final StudyCheckinMapper checkinMapper;
+    private final CourseMapper courseMapper;
     private final StudentProfileMapper profileMapper;
     private final MajorMapper majorMapper;
     private final AIService aiService;
     private final ObjectMapper objectMapper = new ObjectMapper();
 
     public StudyPlanServiceImpl(StudyPlanMapper planMapper, LearningRecordMapper recordMapper,
+                                 StudyCheckinMapper checkinMapper, CourseMapper courseMapper,
                                  StudentProfileMapper profileMapper, MajorMapper majorMapper,
                                  AIService aiService) {
         this.planMapper = planMapper;
         this.recordMapper = recordMapper;
+        this.checkinMapper = checkinMapper;
+        this.courseMapper = courseMapper;
         this.profileMapper = profileMapper;
         this.majorMapper = majorMapper;
         this.aiService = aiService;
@@ -101,6 +108,14 @@ public class StudyPlanServiceImpl implements StudyPlanService {
 
     @Override
     public Map<String, Object> recordAndAnalyze(Long userId, String content, int minutes, int courseId) {
+        // 每次打卡写一条流水：可回看、不覆盖历史内容（同一门课多次打卡也能各留一条）
+        StudyCheckin checkin = new StudyCheckin();
+        checkin.setUserId(userId);
+        checkin.setCourseId((long) courseId);
+        checkin.setContent(content);
+        checkin.setMinutes(minutes);
+        checkinMapper.insert(checkin);
+
         // 保存学习记录。learning_record 上有唯一键 (user_id, course_id)，
         // 同一学生对同一课程多次打卡时直接 insert 会抛 DuplicateKeyException（表现为 500）。
         // 这里改为「存在则累加时长并更新内容，不存在才插入」，保证打卡可重复执行。
@@ -135,12 +150,15 @@ public class StudyPlanServiceImpl implements StudyPlanService {
                 .last("LIMIT 20"));
         int totalMinutes = records.stream().mapToInt(LearningRecord::getStudyMinutes).sum();
         int courseCovered = (int) records.stream().map(LearningRecord::getCourseId).distinct().count();
+        Long checkinCount = checkinMapper.selectCount(
+            new LambdaQueryWrapper<StudyCheckin>().eq(StudyCheckin::getUserId, userId));
 
         // AI分析
         Map<String, Object> analysis = new LinkedHashMap<>();
         analysis.put("totalMinutes", totalMinutes);
         analysis.put("coursesCovered", courseCovered);
-        analysis.put("recordCount", records.size());
+        // 打卡条数以流水表为准，避免与「课程数」混淆
+        analysis.put("recordCount", checkinCount == null ? 0 : checkinCount.intValue());
 
         // 学习连续性分析
         String consistency;
@@ -153,6 +171,44 @@ public class StudyPlanServiceImpl implements StudyPlanService {
         analysis.put("mood", totalMinutes > 400 ? "excellent" : totalMinutes > 200 ? "good" : "needs_effort");
 
         return analysis;
+    }
+
+    @Override
+    public List<Map<String, Object>> listRecentCheckins(Long userId, int limit) {
+        int size = Math.max(1, Math.min(limit, 100));
+        List<StudyCheckin> rows = checkinMapper.selectList(
+            new LambdaQueryWrapper<StudyCheckin>()
+                .eq(StudyCheckin::getUserId, userId)
+                .orderByDesc(StudyCheckin::getCreatedAt)
+                .orderByDesc(StudyCheckin::getId)
+                .last("LIMIT " + size));
+        List<Map<String, Object>> result = new ArrayList<>();
+        if (rows.isEmpty()) {
+            return result;
+        }
+        // 一次性查出涉及到的课程名，避免逐条查询
+        Set<Long> courseIds = rows.stream()
+            .map(StudyCheckin::getCourseId)
+            .filter(Objects::nonNull)
+            .collect(Collectors.toSet());
+        Map<Long, String> courseNames = new HashMap<>();
+        if (!courseIds.isEmpty()) {
+            for (Course c : courseMapper.selectBatchIds(courseIds)) {
+                courseNames.put(c.getId(), c.getName());
+            }
+        }
+        DateTimeFormatter fmt = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm");
+        for (StudyCheckin r : rows) {
+            Map<String, Object> item = new LinkedHashMap<>();
+            item.put("id", r.getId());
+            item.put("courseId", r.getCourseId());
+            item.put("courseName", courseNames.getOrDefault(r.getCourseId(), ""));
+            item.put("content", r.getContent());
+            item.put("minutes", r.getMinutes() == null ? 0 : r.getMinutes());
+            item.put("time", r.getCreatedAt() == null ? "" : r.getCreatedAt().format(fmt));
+            result.add(item);
+        }
+        return result;
     }
 
     private String generateSuggestion(List<LearningRecord> records) {

@@ -844,3 +844,9 @@ INSERT INTO notification (user_id, title, content, is_read) VALUES
 -- 演示账号：13800000000 / 123456
 -- 管理账号：13900000000 / 123456
 -- ============================================================
+
+
+-- 打卡流水：把种子学习记录回填为 study_checkin，保证演示账号初次打开「最近打卡记录」有历史可看
+INSERT INTO study_checkin (user_id, course_id, content, minutes, created_at)
+SELECT lr.user_id, lr.course_id, COALESCE(lr.notes, '课程学习打卡'), lr.study_minutes, lr.created_at
+FROM learning_record lr;

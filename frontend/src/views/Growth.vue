@@ -53,6 +53,27 @@
         </div>
       </div>
 
+      <!-- 打卡流水：每次打卡一条，刷新后仍可回看 -->
+      <div class="records-section">
+        <div class="records-header">
+          <h3>最近打卡记录</h3>
+          <span class="records-count" v-if="records.length">共 {{ records.length }} 条</span>
+        </div>
+        <div class="records-list" v-if="records.length">
+          <div class="record-item" v-for="r in records" :key="r.id">
+            <div class="record-body">
+              <div class="record-top">
+                <span class="record-time">{{ r.time }}</span>
+                <span class="record-course" v-if="r.courseName">{{ r.courseName }}</span>
+                <span class="record-minutes">{{ r.minutes }} 分钟</span>
+              </div>
+              <div class="record-content">{{ r.content }}</div>
+            </div>
+          </div>
+        </div>
+        <el-empty v-else description="还没有打卡记录，在上面填写学习内容点「打卡」后会显示在这里" :image-size="60" />
+      </div>
+
       <div class="plan-section">
         <div class="plan-header">
           <h3>学习计划</h3>
@@ -124,7 +145,7 @@
 <script setup>
 import { ref, onMounted } from 'vue'
 import { DataAnalysis, Edit, Calendar, FolderOpened, Plus, Check } from '@element-plus/icons-vue'
-import { getStudyPlanApi, generateStudyPlanApi, recordStudyApi } from '../api/studyplan'
+import { getStudyPlanApi, generateStudyPlanApi, recordStudyApi, getStudyRecordsApi } from '../api/studyplan'
 import { getArchiveApi, addGrowthRecordApi } from '../api/growth'
 import ImageRecordImport from '../components/ImageRecordImport.vue'
 import { getProfileApi } from '../api/profile'
@@ -133,6 +154,7 @@ import { ElMessage } from 'element-plus'
 
 const tab = ref('plan')
 const plan = ref([])
+const records = ref([])
 const analysis = ref(null)
 const archive = ref(null)
 const generating = ref(false)
@@ -175,16 +197,19 @@ function typeLabel(t) {
   return { COMPETITION:'竞赛经历', PROJECT:'项目经历', CERTIFICATE:'证书', INTERNSHIP:'实习经历', AWARD:'获奖记录' }[t] || t
 }
 
+async function loadRecords() {
+  try { records.value = (await getStudyRecordsApi()).data || [] } catch (e) {}
+}
+
 onMounted(async () => {
   try { plan.value = (await getStudyPlanApi()).data } catch (e) {}
-  await loadCourses()
+  await Promise.all([loadRecords(), loadCourses()])
 })
 
 async function switchToArchive() {
   tab.value = 'archive'
-  if (!archive.value) {
-    try { archive.value = (await getArchiveApi()).data } catch (e) {}
-  }
+  // 每次切换都重新拉取，打卡后的学习时长/课程数才能立刻反映到统计卡片
+  try { archive.value = (await getArchiveApi()).data } catch (e) {}
 }
 
 /** 图片识别入库后刷新档案统计 */
@@ -208,6 +233,8 @@ async function handleCheckin() {
     if (recordCourseId.value != null) payload.courseId = recordCourseId.value
     const res = await recordStudyApi(payload)
     analysis.value = res.data; recordContent.value = ''; ElMessage.success('打卡成功')
+    // 打卡后刷新流水列表，让刚提交的记录立刻出现在「最近打卡记录」里
+    await loadRecords()
   } catch (e) {} finally { checkingIn.value = false }
 }
 
@@ -245,6 +272,19 @@ async function handleAdd() {
 .analysis-emoji { font-size: 42px; }
 .analysis-stats { display: flex; gap: 16px; margin: 8px 0; font-size: 13px; }
 .analysis-suggest { background: rgba(255,255,255,.05); padding: 8px 12px; border-radius: 8px; font-size: 13px; color: var(--primary); }
+
+.records-section { margin: 0 0 28px; }
+.records-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+.records-header h3 { font-size: 18px; font-weight: 600; }
+.records-count { font-size: 12px; color: var(--text-muted); }
+.records-list { display: flex; flex-direction: column; gap: 10px; }
+.record-item { display: flex; gap: 12px; padding: 12px 16px; border: 1px solid var(--border); border-radius: 10px; background: var(--glass); }
+.record-body { flex: 1; min-width: 0; }
+.record-top { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 6px; }
+.record-time { font-size: 12px; color: var(--text-muted); }
+.record-course { font-size: 12px; color: var(--primary); background: rgba(139,195,74,.12); padding: 2px 8px; border-radius: 999px; }
+.record-minutes { font-size: 12px; color: var(--text-secondary); margin-left: auto; }
+.record-content { font-size: 14px; color: var(--text-primary); word-break: break-word; }
 
 .plan-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; }
 .plan-header h3 { font-size: 18px; font-weight: 600; }
