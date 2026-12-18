@@ -421,7 +421,7 @@ async function loadMajorContext() {
 .tab-item.active { background:var(--glass); color: var(--primary); box-shadow: var(--shadow-sm); }
 .tab-item:hover:not(.active) { color: var(--text); }
 .tab-badge {
-  background: var(--primary); color: #fff; border-radius: 10px;
+  background: var(--primary); color:#fff; border-radius: 10px;
   padding: 1px 7px; font-size: 11px; font-weight: 600;
 }
 
@@ -538,7 +538,7 @@ async function loadMajorContext() {
 .rec-rank {
   width: 42px; height: 42px; border-radius: 12px;
   display: flex; align-items: center; justify-content: center;
-  font-size: 18px; font-weight: 800; color: #fff; flex-shrink: 0;
+  font-size: 18px; font-weight: 800; color: var(--white); flex-shrink: 0;
   background: linear-gradient(135deg, var(--primary), var(--primary-dark));
 }
 .rec-body { flex: 1; }

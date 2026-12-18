@@ -124,7 +124,7 @@ function sourceLabel(src) {
   display: flex; align-items: center; justify-content: center; font-size: 10px; font-weight: 700;
 }
 .step-main { flex: 1; min-width: 0; }
-.step-name { font-weight: 600; color: #fff; font-size: 12px; }
+.step-name { font-weight: 600; color: var(--white); font-size: 12px; }
 .step-domain { color: var(--text-muted); font-weight: 400; margin-left: 6px; font-size: 10.5px; }
 .step-preview {
   color: var(--fog); margin-top: 3px; line-height: 1.5; font-size: 11px;
@@ -138,7 +138,7 @@ function sourceLabel(src) {
   font-size: 10px; padding: 1px 5px; border-radius: 4px; margin-right: 5px;
   background: rgba(255, 255, 255, .06); color: var(--text-secondary);
 }
-.cite-title { color: #fff; font-weight: 600; }
+.cite-title { color: var(--white); font-weight: 600; }
 .cite-score { color: var(--text-muted); margin-left: 6px; font-size: 10.5px; }
 .cite-excerpt { color: var(--fog); margin-top: 2px; line-height: 1.5; font-size: 11px; }
 .trace-nohit .nohit-text { color: var(--text-muted); line-height: 1.6; font-size: 11.5px; }

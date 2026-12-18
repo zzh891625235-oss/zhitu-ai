@@ -321,13 +321,13 @@ watch(theme, async () => { await nextTick(); renderTrend(); renderChat() })
 }
 .metric:hover { border-color: rgba(255,255,255,.09); }
 .m-icon { width: 36px; height: 36px; border-radius: 9px; display: flex; align-items: center; justify-content: center; font-size: 17px; flex-shrink: 0; }
-.m-value { display: block; font-size: 19px; font-weight: 500; color: #fff; line-height: 1.2; }
+.m-value { display: block; font-size: 19px; font-weight: 500; color: var(--white); line-height: 1.2; }
 .m-label { display: block; font-size: 11px; color: var(--fog); margin-top: 2px; }
 
 .chart-grid { display: grid; grid-template-columns: 1.4fr 1fr; gap: 12px; margin-bottom: 18px; }
 .chart-box { width: 100%; height: 240px; }
 .chart-empty { height: 240px; display: flex; align-items: center; justify-content: center; color: var(--fog); font-size: 13px; }
-.ct { font-size: 14px; font-weight: 400; color: #fff; }
+.ct { font-size: 14px; font-weight: 400; color: var(--white); }
 
 .user-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .search-input { width: 240px; }

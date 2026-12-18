@@ -356,7 +356,7 @@ onMounted(async () => {
 .msg-avatar {
   width: 32px; height: 32px; border-radius: 10px; flex-shrink: 0;
   display: flex; align-items: center; justify-content: center;
-  font-size: 11px; font-weight: 700; color: #fff;
+  font-size: 11px; font-weight: 700; color: var(--white);
 }
 .msg-row.user .msg-avatar { background: var(--primary); color: var(--void); }
 .msg-row.ai .msg-avatar { background: #A855F7; }
@@ -386,12 +386,12 @@ onMounted(async () => {
 /* Markdown 正文样式（v-html 内容需要 :deep 才能命中） */
 .msg-text :deep(p) { margin: 0 0 8px; }
 .msg-text :deep(p:last-child) { margin-bottom: 0; }
-.msg-text :deep(h3), .msg-text :deep(h4) { font-size: 14px; font-weight: 600; margin: 12px 0 6px; color: #fff; }
+.msg-text :deep(h3), .msg-text :deep(h4) { font-size: 14px; font-weight: 600; margin: 12px 0 6px; color: var(--white); }
 .msg-text :deep(h3:first-child), .msg-text :deep(h4:first-child) { margin-top: 0; }
 .msg-text :deep(ul) { margin: 6px 0; padding-left: 18px; }
 .msg-text :deep(li) { margin: 3px 0; list-style: disc; }
 .msg-text :deep(li.md-ordered) { list-style: decimal; }
-.msg-text :deep(strong) { color: #fff; font-weight: 600; }
+.msg-text :deep(strong) { color: var(--white); font-weight: 600; }
 .msg-text :deep(a) { color: var(--primary); text-decoration: none; border-bottom: 1px dashed var(--primary); word-break: break-all; }
 .msg-text :deep(a:hover) { color: #7FF3E4; }
 .msg-text :deep(code) {
@@ -405,7 +405,7 @@ onMounted(async () => {
 .msg-text :deep(.md-code code) { background: none; color: #C8E6A0; padding: 0; font-size: 12.5px; line-height: 1.6; }
 .msg-text :deep(.md-table) { border-collapse: collapse; margin: 8px 0; font-size: 12.5px; width: 100%; }
 .msg-text :deep(.md-table th), .msg-text :deep(.md-table td) { border: 1px solid var(--border); padding: 5px 8px; text-align: left; }
-.msg-text :deep(.md-table th) { background: rgba(255,255,255,.04); color: #fff; font-weight: 600; }
+.msg-text :deep(.md-table th) { background: rgba(255,255,255,.04); color: var(--white); font-weight: 600; }
 .msg-text :deep(blockquote) {
   border-left: 2px solid var(--signal); padding-left: 10px; margin: 8px 0;
   color: var(--fog); font-size: 13px;

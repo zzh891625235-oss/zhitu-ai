@@ -260,30 +260,30 @@ function handleLogout() {
 .header-inner{max-width:1200px;margin:0 auto;display:flex;align-items:center;padding:0 28px;height:52px;gap:20px}
 .logo{display:flex;align-items:center;gap:8px;cursor:pointer}
 .logo-dot{width:5px;height:5px;border-radius:50%;background:var(--signal);animation:breathe 4s ease-in-out infinite}
-.logo-word{font-size:13px;font-weight:500;color:#fff;letter-spacing:.15em}
+.logo-word{font-size:13px;font-weight:500;color: var(--white);letter-spacing:.15em}
 .nav{display:flex;gap:2px;flex:1;overflow-x:auto}
 .nav::-webkit-scrollbar{display:none}
 .nav-item{padding:5px 12px;border-radius:6px;font-size:12.5px;font-weight:400;color:var(--mist);white-space:nowrap;transition:all var(--transition)}
-.nav-item:hover{color:#fff;background:rgba(255,255,255,.03)}
+.nav-item:hover{color: var(--white);background:rgba(255,255,255,.03)}
 .nav-item.active{color:var(--signal);background:var(--signal-dim);font-weight:500}
 .header-right{display:flex;align-items:center;gap:4px;margin-left:auto}
 .icon-btn{width:30px;height:30px;border-radius:6px;display:flex;align-items:center;justify-content:center;color:var(--mist);transition:all var(--transition);position:relative}
-.icon-btn:hover{color:#fff;background:rgba(255,255,255,.04)}
+.icon-btn:hover{color: var(--white);background:rgba(255,255,255,.04)}
 .notify-btn{cursor:pointer}
 .theme-btn{cursor:pointer}
 .badge{position:absolute;top:1px;right:1px;min-width:14px;height:14px;padding:0 3px;border-radius:7px;background:#EF5350;color:#fff;font-size:9px;line-height:14px;text-align:center;font-weight:600}
 .user-chip{display:flex;align-items:center;gap:6px;cursor:pointer;padding:2px 8px 2px 2px;border-radius:16px;font-size:13px;color:var(--mist);transition:all var(--transition)}
-.user-chip:hover{background:rgba(255,255,255,.04);color:#fff}
+.user-chip:hover{background:rgba(255,255,255,.04);color: var(--white)}
 .main-content{flex:1;max-width:1200px;width:100%;margin:0 auto;padding:24px;position:relative;z-index:1}
 
 /* 通知面板（popover 内容） */
 .notify-panel{max-height:400px;display:flex;flex-direction:column}
-.np-head{display:flex;align-items:center;justify-content:space-between;padding-bottom:8px;border-bottom:1px solid var(--border-soft);font-size:13px;color:#fff}
+.np-head{display:flex;align-items:center;justify-content:space-between;padding-bottom:8px;border-bottom:1px solid var(--border-soft);font-size:13px;color: var(--white)}
 .np-body{overflow-y:auto;margin-top:4px}
 .np-item{padding:9px 10px;border-radius:7px;cursor:pointer;transition:background .2s}
 .np-item:hover{background:rgba(255,255,255,.04)}
 .np-item.unread{background:rgba(var(--signal-rgb),.06)}
-.np-title{font-size:13px;color:#fff;font-weight:500;margin-bottom:3px;display:flex;align-items:center;gap:6px}
+.np-title{font-size:13px;color: var(--white);font-weight:500;margin-bottom:3px;display:flex;align-items:center;gap:6px}
 .np-item.unread .np-title::before{content:'';width:5px;height:5px;border-radius:50%;background:var(--signal);flex-shrink:0}
 .np-content{font-size:12px;color:var(--mist);line-height:1.55;font-weight:300}
 .np-time{font-size:10px;color:var(--fog);margin-top:4px}

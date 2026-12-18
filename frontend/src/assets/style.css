@@ -129,16 +129,16 @@ html.theme-amber {
    的深色组件（背景网络、顶栏、Element Plus 玻璃块）在下方单独覆写。
    ============================================================ */
 html.theme-light {
-  --void:       #eef1f5;
+  --void:       #f6f8fb;
   --signal:     #4e9a20;
   --signal-rgb: 78,154,32;
   --signal-dim: rgba(78,154,32,.12);
   --white:      #1b2430;
   --mist:       rgba(27,36,48,.72);
   --fog:        rgba(27,36,48,.46);
-  --glass:      rgba(255,255,255,.86);
+  --glass:      rgba(255,255,255,.92);
   --glass-hover:rgba(255,255,255,1);
-  --border:     rgba(27,36,48,.13);
+  --border:     rgba(27,36,48,.12);
   --border-soft:rgba(27,36,48,.07);
 
   --primary:        var(--signal);
@@ -166,8 +166,8 @@ html.theme-light {
   --rose-pale:      rgba(229,72,72,.12);
   --amber-pale:     rgba(209,127,10,.12);
 
-  --shadow-sm:      0 2px 10px rgba(27,36,48,.08);
-  --shadow-lg:      0 12px 40px rgba(27,36,48,.16);
+  --shadow-sm:      0 2px 10px rgba(27,36,48,.07);
+  --shadow-lg:      0 12px 40px rgba(27,36,48,.13);
 
   background: var(--void);
   color: var(--white);
@@ -189,9 +189,9 @@ html.theme-light .thp-item:hover { background: rgba(27,36,48,.05); }
 html.theme-light .thp-item.active .thp-name { color: var(--signal); }
 
 /* 动态网络背景：浅色下收敛成极淡的灰蓝，避免黑底穿透 */
-html.theme-light .app-bg { background: #eef1f5 !important; }
-html.theme-light .ab-a { background: radial-gradient(circle, rgba(78,154,32,.09) 0%, rgba(78,154,32,0) 66%); }
-html.theme-light .ab-b { background: radial-gradient(circle, rgba(64,145,120,.08) 0%, rgba(64,145,120,0) 66%); }
+html.theme-light .app-bg { background: #f6f8fb !important; }
+html.theme-light .ab-a { background: radial-gradient(circle, rgba(78,154,32,.10) 0%, rgba(78,154,32,0) 66%); }
+html.theme-light .ab-b { background: radial-gradient(circle, rgba(64,145,120,.10) 0%, rgba(64,145,120,0) 66%); }
 html.theme-light .ab-c { background: radial-gradient(circle, rgba(78,154,32,.06) 0%, rgba(78,154,32,0) 70%); }
 html.theme-light .ab-grid { background-image: linear-gradient(rgba(27,36,48,.03) 1px, transparent 1px), linear-gradient(90deg, rgba(27,36,48,.03) 1px, transparent 1px); }
 html.theme-light .ab-vignette { background: radial-gradient(ellipse 135% 105% at 50% 44%, rgba(0,0,0,0) 45%, rgba(27,36,48,.08) 100%); }
@@ -235,6 +235,15 @@ html.theme-light .card-footer,
 html.theme-light .rec-reasons,
 html.theme-light .today-plan-list,
 html.theme-light .tp-item { background: rgba(255,255,255,.7) !important; }
+
+/* 浅色主题下「白色极低透明度」的装饰/未激活文字会消失在浅底上，改用深色低透明度 */
+html.theme-light .ln { color: rgba(27,36,48,.22); }
+html.theme-light .ln-dot { background: rgba(27,36,48,.22); }
+html.theme-light .loop-bar { background: rgba(27,36,48,.08); }
+html.theme-light .qk:hover { border-color: rgba(27,36,48,.2); }
+html.theme-light .st:hover { border-color: rgba(27,36,48,.18); }
+html.theme-light .el-input__wrapper:hover,
+html.theme-light .el-select__wrapper:hover { border-color: rgba(27,36,48,.28) !important; }
 
 *,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
 html{font-size:16px;background:var(--void)}

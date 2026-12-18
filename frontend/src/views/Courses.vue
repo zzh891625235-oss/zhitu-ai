@@ -304,7 +304,7 @@ async function handleProgressChange(val) {
 .card-status-badge {
   position: absolute; top: 10px; right: 10px;
   width: 24px; height: 24px; border-radius: 50%;
-  background: var(--success); color: #fff;
+  background: var(--success); color:#fff;
   display: flex; align-items: center; justify-content: center;
   font-size: 12px; font-weight: 700;
 }

@@ -29,15 +29,22 @@ import { theme } from '../composables/useTheme'
 // 主题色 RGB 分量：canvas 不认 CSS 变量，需要读取计算后的真实值。
 // 主题切换时由 watch(theme) 重读并重绘。
 let SIG = [139, 195, 74]
+let IS_LIGHT = false   // 浅色主题下网格/节点线要改深色，白线在白底上看不见
 function readSignalRgb () {
   try {
-    const raw = getComputedStyle(document.documentElement).getPropertyValue('--signal-rgb').trim()
+    const rootStyle = getComputedStyle(document.documentElement)
+    const raw = rootStyle.getPropertyValue('--signal-rgb').trim()
     const parts = raw.split(',').map(v => parseInt(v, 10))
     if (parts.length === 3 && parts.every(n => !isNaN(n))) SIG = parts
+    IS_LIGHT = document.documentElement.classList.contains('theme-light')
   } catch (e) { /* 保持上一次值 */ }
   // 高亮色 = 主题色与白色的混合（节点发光、光脉冲头部）
   return SIG
 }
+/** 网格连线：深色主题用白线、浅色主题用深色线，保证两种底上都清晰 */
+const gridLine = (a) => IS_LIGHT ? `rgba(27,36,48,${a})` : `rgba(255,255,255,${a})`
+/** 未激活节点：浅色主题用深色点 */
+const dotBase = (a) => IS_LIGHT ? `rgba(27,36,48,${a})` : `rgba(255,255,255,${a})`
 /** rgba 拼接：r,g,b + 透明度 */
 const sig = (a) => `rgba(${SIG[0]},${SIG[1]},${SIG[2]},${a})`
 /** 与白混合后的亮色，用于激活节点 / 脉冲头部 */
@@ -208,7 +215,7 @@ function draw (dt) {
         ctx.lineTo(X[j], Y[j])
       }
     }
-    ctx.strokeStyle = isNear ? 'rgba(255,255,255,.072)' : 'rgba(255,255,255,.032)'
+    ctx.strokeStyle = isNear ? gridLine('.072') : gridLine('.032')
     ctx.lineWidth = 1
     ctx.stroke()
   }
@@ -252,7 +259,7 @@ function draw (dt) {
 
     ctx.fillStyle = act > 0.1
       ? 'rgba(' + lightMix(0.3) + ',' + Math.min(1, alpha).toFixed(3) + ')'
-      : 'rgba(255,255,255,' + Math.min(1, alpha).toFixed(3) + ')'
+      : dotBase(Math.min(1, alpha).toFixed(3))
     ctx.beginPath()
     ctx.arc(X[i], Y[i], r, 0, TAU)
     ctx.fill()

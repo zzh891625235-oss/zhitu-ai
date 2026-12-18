@@ -213,7 +213,7 @@ onMounted(async () => {
 .tab-item.active { background: var(--glass); color: var(--primary); box-shadow: var(--shadow-sm); }
 .tab-item:hover:not(.active) { color: var(--text); }
 .tab-badge {
-  background: var(--primary); color: #fff; border-radius: 10px;
+  background: var(--primary); color:#fff; border-radius: 10px;
   padding: 1px 7px; font-size: 11px; font-weight: 600;
 }
 
