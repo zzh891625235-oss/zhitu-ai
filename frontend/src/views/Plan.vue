@@ -207,13 +207,13 @@ const gradeLabelMap = { freshman: '大一', sophomore: '大二', junior: '大三
 .plan-hero{text-align:center;padding:32px 0 16px}
 .plan-hero h1{font-size:26px;font-weight:700;color:var(--ink);margin-bottom:6px}
 .plan-hero p{color:var(--mist);font-size:14px;max-width:500px;margin:0 auto 16px;line-height:1.6}
-.plan-intro{padding:14px 20px;border-radius:var(--radius);background:var(--navy-pale);border:1px solid rgba(139,195,74,.1);margin-bottom:14px;font-size:14px;color:var(--mist);line-height:1.7}
-.plan-tip{display:flex;align-items:flex-start;gap:8px;padding:10px 14px;border-radius:var(--radius);border:1px solid rgba(139,195,74,.18);background:rgba(139,195,74,.05);color:var(--mist);font-size:12.5px;line-height:1.7;margin-bottom:20px}
+.plan-intro{padding:14px 20px;border-radius:var(--radius);background:var(--navy-pale);border:1px solid rgba(var(--signal-rgb),.1);margin-bottom:14px;font-size:14px;color:var(--mist);line-height:1.7}
+.plan-tip{display:flex;align-items:flex-start;gap:8px;padding:10px 14px;border-radius:var(--radius);border:1px solid rgba(var(--signal-rgb),.18);background:rgba(var(--signal-rgb),.05);color:var(--mist);font-size:12.5px;line-height:1.7;margin-bottom:20px}
 .plan-tip .el-icon{flex-shrink:0;margin-top:3px;color:var(--signal)}
 .years{display:flex;flex-direction:column;gap:12px;margin-bottom:24px}
 .yc{background:var(--glass);border-radius:var(--radius-lg);border:1px solid var(--border);padding:20px 24px;transition:box-shadow var(--transition)}
 .yc:hover{box-shadow:var(--shadow-sm)}
-.yc.current{border-color:var(--signal);box-shadow:0 0 0 2px rgba(139,195,74,.06)}
+.yc.current{border-color:var(--signal);box-shadow:0 0 0 2px rgba(var(--signal-rgb),.06)}
 .yc-top{display:flex;align-items:center;gap:12px;margin-bottom:14px}
 .yc-badge{width:32px;height:32px;border-radius:9px;display:flex;align-items:center;justify-content:center;color:#fff;font-size:15px;font-weight:700;flex-shrink:0}
 .yc-head{flex:1;display:flex;align-items:center;gap:8px}

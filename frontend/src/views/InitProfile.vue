@@ -205,24 +205,24 @@ async function handleSubmit(){
 .init-page{min-height:calc(100vh - 120px);display:flex;align-items:flex-start;justify-content:center;padding:40px 20px}
 .init-card{width:700px;max-width:100%;background:var(--glass);border-radius:var(--radius-xl);padding:38px 44px;border:1px solid var(--border);backdrop-filter:blur(32px);-webkit-backdrop-filter:blur(32px);position:relative;z-index:1}
 .init-head{text-align:center;margin-bottom:28px}
-.ih-badge{display:inline-flex;width:48px;height:48px;border-radius:13px;background:#8BC34A;color:#fff;font-size:19px;font-weight:800;align-items:center;justify-content:center;margin-bottom:12px}
+.ih-badge{display:inline-flex;width:48px;height:48px;border-radius:13px;background:var(--signal);color:#fff;font-size:19px;font-weight:800;align-items:center;justify-content:center;margin-bottom:12px}
 .init-head h2{font-size:21px;font-weight:300;color:#fff;margin-bottom:4px;letter-spacing:.02em}
 .init-head p{font-size:13px;color:var(--mist);font-weight:300}
 .steps-row{display:flex;position:relative;margin-bottom:8px}
 .step{flex:1;text-align:center;display:flex;flex-direction:column;align-items:center;gap:6px;position:relative;z-index:1;cursor:pointer}
 .st-num{width:34px;height:34px;border-radius:9px;display:flex;align-items:center;justify-content:center;background:rgba(255,255,255,.04);color:var(--fog);font-weight:700;font-size:13px;transition:all var(--transition)}
-.step.active .st-num{background:#8BC34A;color:#fff}.step.done .st-num{background:#66BB6A;color:#fff}
+.step.active .st-num{background:var(--signal);color:#fff}.step.done .st-num{background:#66BB6A;color:#fff}
 .st-n{display:block;font-size:12px;font-weight:600;color:var(--fog)}.st-d{display:block;font-size:11px;color:var(--fog);margin-top:1px}
-.step.active .st-n{color:#8BC34A}.step.done .st-n{color:#66BB6A}
+.step.active .st-n{color:var(--signal)}.step.done .st-n{color:#66BB6A}
 .steps-bar{height:3px;background:rgba(255,255,255,.04);border-radius:2px;margin-bottom:32px;overflow:hidden}
-.steps-fill{height:100%;background:#8BC34A;border-radius:2px;transition:width .4s ease}
+.steps-fill{height:100%;background:var(--signal);border-radius:2px;transition:width .4s ease}
 .step-body{min-height:260px}
 .step-hint{font-size:13px;color:var(--mist);margin-bottom:20px;font-weight:300}
 .grades{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
 .gr{padding:10px 4px;border-radius:8px;text-align:center;border:1px solid var(--border);cursor:pointer;transition:all var(--transition);font-size:13px;color:var(--mist)}
 .gr:hover{border-color:rgba(255,255,255,.15);color:#fff}
-.gr.picked{border-color:#8BC34A;background:rgba(139,195,74,.1);color:#8BC34A}
-.skill-scope{display:flex;align-items:center;gap:8px;margin-bottom:18px;padding:10px 14px;border-radius:8px;font-size:12.5px;line-height:1.55;color:var(--mist);background:rgba(139,195,74,.07);border:1px solid rgba(139,195,74,.16)}
+.gr.picked{border-color:var(--signal);background:rgba(var(--signal-rgb),.1);color:var(--signal)}
+.skill-scope{display:flex;align-items:center;gap:8px;margin-bottom:18px;padding:10px 14px;border-radius:8px;font-size:12.5px;line-height:1.55;color:var(--mist);background:rgba(var(--signal-rgb),.07);border:1px solid rgba(var(--signal-rgb),.16)}
 .skill-scope b{color:var(--signal);font-weight:600}
 .skills{display:flex;flex-direction:column;gap:12px}
 .sk{display:flex;align-items:center;justify-content:space-between}
@@ -231,7 +231,7 @@ async function handleSubmit(){
 .opt-cat{float:right;color:var(--fog);font-size:12px;margin-left:12px}
 .goals{display:grid;grid-template-columns:repeat(3,1fr);gap:11px}
 .gl{padding:18px 10px;border-radius:var(--radius);text-align:center;border:1px solid var(--border);cursor:pointer;transition:all var(--transition)}
-.gl:hover{border-color:rgba(255,255,255,.15)}.gl.picked{border-color:#8BC34A;background:rgba(139,195,74,.1)}
+.gl:hover{border-color:rgba(255,255,255,.15)}.gl.picked{border-color:var(--signal);background:rgba(var(--signal-rgb),.1)}
 .gl-emoji{display:block;font-size:26px;margin-bottom:4px}.gl-name{display:block;font-size:14px;font-weight:500;color:#fff}.gl-desc{display:block;font-size:11px;color:var(--mist);margin-top:2px}
 .step-acts{display:flex;justify-content:space-between;margin-top:28px}
 

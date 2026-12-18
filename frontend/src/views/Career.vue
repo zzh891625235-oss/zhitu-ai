@@ -201,7 +201,7 @@ const currentPath = computed(() => pathData.value[activePath.value])
   transition: all var(--transition); position: relative;
 }
 .path-card:hover { transform: translateY(-3px); box-shadow: var(--shadow-lg); }
-.path-card.active { border-color: var(--primary); background: rgba(139,195,74,.03); }
+.path-card.active { border-color: var(--primary); background: rgba(var(--signal-rgb),.03); }
 .path-icon { font-size: 36px; margin-bottom: 10px; }
 .path-card h3 { font-size: 16px; font-weight: 600; margin-bottom: 4px; }
 .path-card p { font-size: 12px; color: var(--text-muted); }

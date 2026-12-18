@@ -310,7 +310,7 @@ onMounted(async () => {
 .agent-intro b { color: var(--primary); font-weight: 600; }
 .ai-chip {
   font-size: 10.5px; padding: 2px 8px; border-radius: 20px;
-  background: rgba(139,195,74,.10); color: var(--primary); border: 1px solid rgba(139,195,74,.22);
+  background: rgba(var(--signal-rgb),.10); color: var(--primary); border: 1px solid rgba(var(--signal-rgb),.22);
 }
 
 .ai-mode {
@@ -318,7 +318,7 @@ onMounted(async () => {
   padding: 5px 14px; border-radius: 20px; font-size: 12px;
 }
 .ai-mode.online { background: rgba(102,187,106,.10); color: #66BB6A; }
-.ai-mode.offline { background: rgba(139,195,74,.09); color: #A5D66F; }
+.ai-mode.offline { background: rgba(var(--signal-rgb),.09); color: #A5D66F; }
 .mode-dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
 .mode-link { color: inherit; font-weight: 600; text-decoration: underline; text-underline-offset: 2px; margin-left: 4px; }
 
@@ -331,7 +331,7 @@ onMounted(async () => {
   border: 1.5px solid transparent;
 }
 .mode-item:hover { background: var(--slate-50); }
-.mode-item.active { background: rgba(139,195,74,.06); border-color: var(--primary); }
+.mode-item.active { background: rgba(var(--signal-rgb),.06); border-color: var(--primary); }
 .mode-icon { font-size: 22px; }
 .mode-name { font-size: 14px; font-weight: 600; }
 .mode-desc { font-size: 11px; color: var(--text-muted); }
@@ -349,7 +349,7 @@ onMounted(async () => {
   padding: 8px 16px; background: var(--slate-50); border-radius: 20px;
   cursor: pointer; font-size: 13px; color: var(--primary); transition: all .2s;
 }
-.quick-q:hover { background: rgba(139,195,74,.12); }
+.quick-q:hover { background: rgba(var(--signal-rgb),.12); }
 
 .msg-row { display: flex; gap: 10px; }
 .msg-row.user { flex-direction: row-reverse; }
@@ -395,7 +395,7 @@ onMounted(async () => {
 .msg-text :deep(a) { color: var(--primary); text-decoration: none; border-bottom: 1px dashed var(--primary); word-break: break-all; }
 .msg-text :deep(a:hover) { color: #7FF3E4; }
 .msg-text :deep(code) {
-  background: rgba(139,195,74,.12); color: #A5D66A; padding: 1px 5px;
+  background: rgba(var(--signal-rgb),.12); color: #A5D66A; padding: 1px 5px;
   border-radius: 4px; font-size: 12.5px; font-family: Consolas, Monaco, monospace;
 }
 .msg-text :deep(.md-code) {
@@ -412,7 +412,7 @@ onMounted(async () => {
 }
 
 .msg-phase { display: flex; align-items: center; gap: 6px; font-size: 11.5px; color: var(--primary); margin-bottom: 6px; }
-.phase-spin { width: 10px; height: 10px; border-radius: 50%; border: 1.5px solid rgba(139,195,74,.3); border-top-color: var(--primary); animation: spin .8s linear infinite; }
+.phase-spin { width: 10px; height: 10px; border-radius: 50%; border: 1.5px solid rgba(var(--signal-rgb),.3); border-top-color: var(--primary); animation: spin .8s linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
 .tts-btn { height: 20px; padding: 0 6px; font-size: 10.5px; }
 .input-voice { padding-bottom: 4px; }

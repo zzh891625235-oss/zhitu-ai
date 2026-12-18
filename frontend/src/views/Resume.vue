@@ -293,7 +293,7 @@ function handlePrint() {
 
 .skill-tags { display: flex; flex-wrap: wrap; gap: 8px; }
 .skill-tag {
-  padding: 4px 14px; border-radius: 20px; background: rgba(139,195,74,.08);
+  padding: 4px 14px; border-radius: 20px; background: rgba(var(--signal-rgb),.08);
   font-size: 13px; color: var(--primary); font-weight: 500;
 }
 .skill-tag.course { background: rgba(77,208,196,.10); color: #4DD0C4; }

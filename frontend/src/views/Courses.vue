@@ -266,7 +266,7 @@ async function handleProgressChange(val) {
 .pos-0 .node-connector { right: -8px; }
 .pos-1 .node-connector { left: -8px; }
 .node-connector.completed { background: var(--success); border-color: var(--success); box-shadow: 0 0 0 4px rgba(0,210,160,.2); }
-.node-connector.in-progress { background: var(--primary); border-color: var(--primary); box-shadow: 0 0 0 4px rgba(139,195,74,.2); }
+.node-connector.in-progress { background: var(--primary); border-color: var(--primary); box-shadow: 0 0 0 4px rgba(var(--signal-rgb),.2); }
 
 /* 课程卡片 */
 .node-card {
@@ -278,7 +278,7 @@ async function handleProgressChange(val) {
 }
 .node-card:hover { transform: translateY(-2px); box-shadow: var(--shadow-lg); }
 .node-card.completed { border-color: rgba(0,210,160,.3); background: rgba(0,210,160,.02); }
-.node-card.in-progress { border-color: rgba(139,195,74,.3); background: rgba(139,195,74,.02); }
+.node-card.in-progress { border-color: rgba(var(--signal-rgb),.3); background: rgba(var(--signal-rgb),.02); }
 
 /* 右上角的完成徽标是绝对定位，右侧留出空间避免压住类别/难度标签 */
 .card-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 8px; min-width: 0; padding-right: 30px; }

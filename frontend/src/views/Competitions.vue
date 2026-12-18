@@ -517,8 +517,8 @@ async function loadMajorContext() {
   display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 12px 8px;
   border-radius: 10px; border: 1px solid var(--border); background: var(--glass); cursor: pointer; transition: all .15s;
 }
-.grade-opt:hover { border-color: rgba(139,195,74,.4); }
-.grade-opt.active { border-color: var(--signal); background: rgba(139,195,74,.12); }
+.grade-opt:hover { border-color: rgba(var(--signal-rgb),.4); }
+.grade-opt.active { border-color: var(--signal); background: rgba(var(--signal-rgb),.12); }
 .go-label { font-size: 15px; font-weight: 600; color: var(--text-primary); }
 .grade-opt.active .go-label { color: var(--signal); }
 .go-desc { font-size: 11px; color: var(--text-muted); }

@@ -47,10 +47,33 @@
             </div>
           </el-popover>
 
-          <!-- 深浅主题切换：默认深色，点一下切到浅色并记住选择 -->
-          <div class="icon-btn theme-btn" :title="theme === 'light' ? '切换到深色主题' : '切换到浅色主题'" @click="onToggleTheme">
-            <el-icon :size="16"><Moon v-if="theme === 'dark'" /><Sunny v-else /></el-icon>
-          </div>
+          <!-- 主题选择：点开面板挑主题（深林绿 / 明亮白 / 海雾蓝 / 星尘紫 / 落日橙） -->
+          <el-popover placement="bottom-end" :width="300" trigger="click" v-model:visible="themePanelVisible">
+            <template #reference>
+              <div class="icon-btn theme-btn" title="选择主题">
+                <el-icon :size="16"><Sunny /></el-icon>
+              </div>
+            </template>
+            <div class="thp-panel">
+              <div class="thp-head">选择主题</div>
+              <div class="thp-list">
+                <button
+                  v-for="t in THEMES"
+                  :key="t.id"
+                  class="thp-item"
+                  :class="{ active: theme === t.id }"
+                  @click="onPickTheme(t.id)"
+                >
+                  <span class="thp-swatch" :style="{ background: `linear-gradient(135deg, ${t.swatch[0]} 50%, ${t.swatch[1]} 50%)` }"></span>
+                  <span class="thp-meta">
+                    <span class="thp-name">{{ t.name }}</span>
+                    <span class="thp-desc">{{ t.desc }}</span>
+                  </span>
+                  <el-icon v-if="theme === t.id" class="thp-check"><Check /></el-icon>
+                </button>
+              </div>
+            </div>
+          </el-popover>
 
           <!-- 管理员入口：仅 ADMIN 角色可见，后端 /api/admin/** 也会二次校验 -->
           <router-link v-if="isAdmin" to="/home/admin" class="icon-btn" title="管理后台">
@@ -103,10 +126,10 @@
 import { ref, computed, onMounted, onUnmounted, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useUserStore } from '../stores/user'
-import { Setting, User, Edit, SwitchButton, Bell, DataAnalysis, Sunny, Moon } from '@element-plus/icons-vue'
+import { Setting, User, Edit, SwitchButton, Bell, DataAnalysis, Sunny, Check } from '@element-plus/icons-vue'
 import { getNotificationsApi, getUnreadCountApi, markReadApi, markAllReadApi } from '../api/notification'
 import { getProfileApi } from '../api/profile'
-import { theme, toggleTheme } from '../composables/useTheme'
+import { theme, THEMES, applyTheme } from '../composables/useTheme'
 import AppBackground from '../components/AppBackground.vue'
 import AppFooter from '../components/AppFooter.vue'
 
@@ -196,8 +219,10 @@ function formatNotifyTime(value) {
   return String(value).replace('T', ' ').substring(5, 16)
 }
 
-function onToggleTheme() {
-  toggleTheme()
+const themePanelVisible = ref(false)
+function onPickTheme(id) {
+  applyTheme(id)
+  themePanelVisible.value = false
 }
 
 function handleLogout() {
@@ -228,10 +253,10 @@ function handleLogout() {
 
 /* 信号扫光：每次切模块从左侧扫过一条绿线 */
 .route-sweep{position:absolute;top:0;left:0;right:0;height:1px;pointer-events:none;overflow:hidden;z-index:2}
-.route-sweep::after{content:'';position:absolute;top:0;left:0;width:38%;height:100%;background:linear-gradient(90deg,transparent,rgba(139,195,74,.75),transparent);animation:sweep 1.1s cubic-bezier(.16,1,.3,1) forwards}
+.route-sweep::after{content:'';position:absolute;top:0;left:0;width:38%;height:100%;background:linear-gradient(90deg,transparent,rgba(var(--signal-rgb),.75),transparent);animation:sweep 1.1s cubic-bezier(.16,1,.3,1) forwards}
 @keyframes sweep{0%{transform:translateX(-110%);opacity:0}18%{opacity:1}100%{transform:translateX(300%);opacity:0}}
 
-.header{position:sticky;top:0;z-index:100;background:rgba(8,10,9,.55);backdrop-filter:blur(20px) saturate(1.2);-webkit-backdrop-filter:blur(20px) saturate(1.2);border-bottom:1px solid rgba(255,255,255,.04)}
+.header{position:sticky;top:0;z-index:100;background:rgba(var(--surface-rgb),.55);backdrop-filter:blur(20px) saturate(1.2);-webkit-backdrop-filter:blur(20px) saturate(1.2);border-bottom:1px solid rgba(255,255,255,.04)}
 .header-inner{max-width:1200px;margin:0 auto;display:flex;align-items:center;padding:0 28px;height:52px;gap:20px}
 .logo{display:flex;align-items:center;gap:8px;cursor:pointer}
 .logo-dot{width:5px;height:5px;border-radius:50%;background:var(--signal);animation:breathe 4s ease-in-out infinite}
@@ -257,12 +282,30 @@ function handleLogout() {
 .np-body{overflow-y:auto;margin-top:4px}
 .np-item{padding:9px 10px;border-radius:7px;cursor:pointer;transition:background .2s}
 .np-item:hover{background:rgba(255,255,255,.04)}
-.np-item.unread{background:rgba(139,195,74,.06)}
+.np-item.unread{background:rgba(var(--signal-rgb),.06)}
 .np-title{font-size:13px;color:#fff;font-weight:500;margin-bottom:3px;display:flex;align-items:center;gap:6px}
 .np-item.unread .np-title::before{content:'';width:5px;height:5px;border-radius:50%;background:var(--signal);flex-shrink:0}
 .np-content{font-size:12px;color:var(--mist);line-height:1.55;font-weight:300}
 .np-time{font-size:10px;color:var(--fog);margin-top:4px}
 .np-empty{text-align:center;padding:32px 0;color:var(--fog);font-size:13px}
+
+/* 主题选择面板 */
+.thp-panel{display:flex;flex-direction:column;gap:8px}
+.thp-head{font-size:12px;color:var(--fog);letter-spacing:.06em;padding:2px 2px 4px}
+.thp-list{display:flex;flex-direction:column;gap:4px}
+.thp-item{
+  display:flex;align-items:center;gap:10px;width:100%;padding:8px 10px;border-radius:8px;
+  border:1px solid transparent;background:transparent;cursor:pointer;text-align:left;
+  color:var(--mist);transition:all .2s;
+}
+.thp-item:hover{background:rgba(255,255,255,.05);color:var(--white)}
+.thp-item.active{border-color:var(--signal);background:var(--signal-dim)}
+.thp-swatch{width:26px;height:26px;border-radius:7px;flex-shrink:0;border:1px solid var(--border)}
+.thp-meta{display:flex;flex-direction:column;gap:1px;flex:1;min-width:0}
+.thp-name{font-size:13px;font-weight:500;color:var(--white)}
+.thp-item.active .thp-name{color:var(--signal)}
+.thp-desc{font-size:11px;color:var(--fog)}
+.thp-check{color:var(--signal);font-size:15px;flex-shrink:0}
 
 /* 移动端：导航换行成第二行横向滚动，避免 8 个菜单项被挤压换行错乱 */
 @media (max-width:820px){

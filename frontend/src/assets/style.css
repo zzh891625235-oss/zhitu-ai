@@ -5,7 +5,9 @@
 :root {
   --void:       #030303;
   --signal:     #8BC34A;
-  --signal-dim: rgba(139,195,74,.08);
+  --signal-rgb: 139,195,74;   /* 主色的 RGB 分量，供 rgba(var(--signal-rgb), α) 拼接透明变体 */
+  --surface-rgb: 12,14,18;    /* 弹层 / 顶栏的深色玻璃底 RGB，随主题色温变化 */
+  --signal-dim: rgba(var(--signal-rgb),.08);
   --white:      #FFFFFF;
   --mist:       rgba(255,255,255,.70);
   --fog:        rgba(255,255,255,.48);
@@ -49,9 +51,9 @@
   --slate-900:      #FFFFFF;
 
   /* 语义色块（半透明，适配深色底） */
-  --ocean-pale:     rgba(139,195,74,.08);
-  --ocean-light:    rgba(139,195,74,.35);
-  --navy-pale:      rgba(139,195,74,.07);
+  --ocean-pale:     rgba(var(--signal-rgb),.08);
+  --ocean-light:    rgba(var(--signal-rgb),.35);
+  --navy-pale:      rgba(var(--signal-rgb),.07);
   --sage-pale:      rgba(102,187,106,.10);
   --teal-pale:      rgba(102,187,106,.12);
   --garnet-pale:    rgba(239,83,80,.10);
@@ -64,6 +66,62 @@
 }
 
 /* ============================================================
+   多主题系统
+   除默认深色（无 class）外，其余主题通过给 <html> 加 class 覆写变量：
+     html.theme-light   明亮白
+     html.theme-ocean   海雾蓝
+     html.theme-violet  星尘紫
+     html.theme-amber   落日橙
+   深色系主题（ocean / violet / amber）只覆盖色相相关变量：底色、
+   主色 --signal、以及由主色派生的浅色块；其余中性透明色
+   （rgba(255,255,255,.0x) 的玻璃/边框/文字）与默认深色共用，无需重复。
+   浅色主题需要额外覆写硬编码的深色玻璃块，规则集中在下方。
+   ============================================================ */
+
+/* ---- 海雾蓝：冷静蓝调 ---- */
+html.theme-ocean {
+  --void:       #04070c;
+  --surface-rgb: 8,16,26;
+  --signal:     #4FA8E0;
+  --signal-rgb: 79,168,224;
+  --signal-dim: rgba(79,168,224,.10);
+  --primary-dark: #3d8fc4;
+  --ocean-pale: rgba(79,168,224,.10);
+  --ocean-light: rgba(79,168,224,.40);
+  --navy-pale:  rgba(79,168,224,.09);
+  --sage-pale:  rgba(79,168,224,.10);
+  --teal-pale:  rgba(79,168,224,.12);
+}
+/* ---- 星尘紫：梦幻紫调 ---- */
+html.theme-violet {
+  --void:       #07050c;
+  --surface-rgb: 16,10,24;
+  --signal:     #B18CFF;
+  --signal-rgb: 177,140,255;
+  --signal-dim: rgba(177,140,255,.10);
+  --primary-dark: #9770e8;
+  --ocean-pale: rgba(177,140,255,.10);
+  --ocean-light: rgba(177,140,255,.40);
+  --navy-pale:  rgba(177,140,255,.09);
+  --sage-pale:  rgba(177,140,255,.10);
+  --teal-pale:  rgba(177,140,255,.12);
+}
+/* ---- 落日橙：温暖橙调 ---- */
+html.theme-amber {
+  --void:       #0c0705;
+  --surface-rgb: 24,14,8;
+  --signal:     #F0A050;
+  --signal-rgb: 240,160,80;
+  --signal-dim: rgba(240,160,80,.10);
+  --primary-dark: #d9893a;
+  --ocean-pale: rgba(240,160,80,.10);
+  --ocean-light: rgba(240,160,80,.40);
+  --navy-pale:  rgba(240,160,80,.09);
+  --sage-pale:  rgba(240,160,80,.10);
+  --teal-pale:  rgba(240,160,80,.12);
+}
+
+/* ============================================================
    浅色主题（html.theme-light）
    由导航栏的明暗切换按钮切换，偏好存 localStorage。
    这里把所有颜色变量整体翻转到浅色系；由于业务页的文字 / 卡片 /
@@ -73,6 +131,7 @@
 html.theme-light {
   --void:       #eef1f5;
   --signal:     #4e9a20;
+  --signal-rgb: 78,154,32;
   --signal-dim: rgba(78,154,32,.12);
   --white:      #1b2430;
   --mist:       rgba(27,36,48,.72);
@@ -125,6 +184,9 @@ html.theme-light .nav-item.active { color: var(--signal); }
 html.theme-light .np-head,
 html.theme-light .np-title { color: var(--white); }
 html.theme-light .np-item:hover { background: rgba(27,36,48,.05); }
+/* 主题选择面板：浅色下 hover 改用深色微透明，否则白底上看不出 */
+html.theme-light .thp-item:hover { background: rgba(27,36,48,.05); }
+html.theme-light .thp-item.active .thp-name { color: var(--signal); }
 
 /* 动态网络背景：浅色下收敛成极淡的灰蓝，避免黑底穿透 */
 html.theme-light .app-bg { background: #eef1f5 !important; }
@@ -252,14 +314,14 @@ a{text-decoration:none;color:inherit}
 
 /* 下拉面板（会被 teleport 到 body，必须写在全局） */
 .el-select__popper.el-popper{
-  background:rgba(10,10,14,.97)!important;
+  background:rgba(var(--surface-rgb),.97)!important;
   border:1px solid var(--border)!important;
   border-radius:var(--radius-lg)!important;
   box-shadow:0 16px 48px rgba(0,0,0,.6)!important;
   backdrop-filter:blur(32px);-webkit-backdrop-filter:blur(32px);
 }
 .el-select__popper.el-popper .el-popper__arrow::before{
-  background:rgba(10,10,14,.97)!important;border-color:var(--border)!important;
+  background:rgba(var(--surface-rgb),.97)!important;border-color:var(--border)!important;
 }
 .el-select-dropdown__item{color:var(--mist)!important;font-weight:300!important;font-size:13px!important}
 .el-select-dropdown__item.is-hovering{background:rgba(255,255,255,.05)!important;color:var(--white)!important}
@@ -268,11 +330,11 @@ a{text-decoration:none;color:inherit}
 .el-select-dropdown__list{padding:6px!important}
 
 /* 通用 popper（日期、提示等）也统一成深色，避免局部漏白 */
-.el-popper.is-light{background:rgba(10,10,14,.97)!important;border:1px solid var(--border)!important;color:var(--mist)!important}
-.el-popper.is-light .el-popper__arrow::before{background:rgba(10,10,14,.97)!important;border-color:var(--border)!important}
-.el-dialog{background:rgba(6,6,8,.95)!important;border:1px solid var(--border)!important;border-radius:16px!important;backdrop-filter:blur(48px);-webkit-backdrop-filter:blur(48px)}
+.el-popper.is-light{background:rgba(var(--surface-rgb),.97)!important;border:1px solid var(--border)!important;color:var(--mist)!important}
+.el-popper.is-light .el-popper__arrow::before{background:rgba(var(--surface-rgb),.97)!important;border-color:var(--border)!important}
+.el-dialog{background:rgba(var(--surface-rgb),.95)!important;border:1px solid var(--border)!important;border-radius:16px!important;backdrop-filter:blur(48px);-webkit-backdrop-filter:blur(48px)}
 .el-dialog__header{border-bottom:1px solid var(--border-soft)!important}.el-dialog__title{color:var(--white)!important;font-weight:400!important;letter-spacing:.04em!important}
-.el-dropdown-menu{background:rgba(10,10,14,.95)!important;border:1px solid var(--border)!important;backdrop-filter:blur(32px);-webkit-backdrop-filter:blur(32px);border-radius:var(--radius-lg)!important}
+.el-dropdown-menu{background:rgba(var(--surface-rgb),.95)!important;border:1px solid var(--border)!important;backdrop-filter:blur(32px);-webkit-backdrop-filter:blur(32px);border-radius:var(--radius-lg)!important}
 .el-dropdown-menu__item{color:var(--mist)!important;font-weight:300!important;font-size:13px!important;transition:all var(--transition-fast)!important}
 .el-dropdown-menu__item:hover{background:rgba(255,255,255,.03)!important;color:var(--white)!important}
 .el-empty__description{color:var(--fog)!important;font-weight:300!important}
@@ -286,7 +348,7 @@ a{text-decoration:none;color:inherit}
 
 /* 通知面板等 popover 的深色适配（popper 会被挂到 body 上，必须用全局样式） */
 .el-popover.el-popper{
-  background:rgba(10,10,14,.96)!important;
+  background:rgba(var(--surface-rgb),.96)!important;
   border:1px solid var(--border)!important;
   border-radius:var(--radius-lg)!important;
   backdrop-filter:blur(32px);-webkit-backdrop-filter:blur(32px);
@@ -294,7 +356,7 @@ a{text-decoration:none;color:inherit}
   padding:12px 14px!important;
 }
 .el-popover.el-popper .el-popper__arrow::before{
-  background:rgba(10,10,14,.96)!important;border-color:var(--border)!important;
+  background:rgba(var(--surface-rgb),.96)!important;border-color:var(--border)!important;
 }
 
 /* ============================================================

@@ -573,7 +573,7 @@ async function handleAdd() {
 .tp-item.done .tp-content { text-decoration: line-through; color: var(--text-muted); }
 .tp-content { flex: 1; font-size: 14px; color: var(--text-primary); word-break: break-word; line-height: 1.5; }
 .src-tag { font-size: 11px; padding: 1px 8px; border-radius: 999px; white-space: nowrap; flex-shrink: 0; }
-.src-tag.ai { color: #8BC34A; background: rgba(139,195,74,.10); border: 1px solid rgba(139,195,74,.25); }
+.src-tag.ai { color: var(--signal); background: rgba(var(--signal-rgb),.10); border: 1px solid rgba(var(--signal-rgb),.25); }
 .src-tag.self { color: #F5A524; background: rgba(245,165,36,.10); border: 1px solid rgba(245,165,36,.28); }
 .tp-actions { display: flex; align-items: center; flex-shrink: 0; }
 .tp-actions :deep(.el-button) { padding: 4px; height: auto; color: var(--text-muted); }
@@ -592,7 +592,7 @@ async function handleAdd() {
 .analysis-panel { margin-bottom: 18px; }
 .analysis-card { display: flex; gap: 20px; padding: 20px; border-radius: var(--radius-lg); border: 1px solid var(--border); }
 .analysis-card.excellent { background: rgba(0,210,160,.06); border-color: rgba(0,210,160,.2); }
-.analysis-card.good { background: rgba(139,195,74,.04); border-color: rgba(139,195,74,.12); }
+.analysis-card.good { background: rgba(var(--signal-rgb),.04); border-color: rgba(var(--signal-rgb),.12); }
 .analysis-card.needs_effort { background: rgba(254,202,87,.06); border-color: rgba(254,202,87,.2); }
 .analysis-emoji { font-size: 42px; }
 .analysis-info h3 { font-size: 15px; margin-bottom: 4px; }
@@ -616,10 +616,10 @@ async function handleAdd() {
 }
 .cal-cell.empty { cursor: default; }
 .cal-cell:not(.empty):hover { background: rgba(255,255,255,.05); }
-.cal-cell.has { background: rgba(139,195,74,.05); }
+.cal-cell.has { background: rgba(var(--signal-rgb),.05); }
 .cal-cell.today .cal-day { color: var(--signal); font-weight: 700; }
-.cal-cell.today { border-color: rgba(139,195,74,.35); }
-.cal-cell.selected { background: rgba(139,195,74,.16); border-color: var(--signal); }
+.cal-cell.today { border-color: rgba(var(--signal-rgb),.35); }
+.cal-cell.selected { background: rgba(var(--signal-rgb),.16); border-color: var(--signal); }
 .cal-day { font-size: 13px; color: var(--text-primary); line-height: 1.1; }
 .cal-mark { font-size: 9.5px; line-height: 1.1; color: #6EC6FF; white-space: nowrap; }
 .cal-mark.plan { color: var(--signal); }
@@ -642,7 +642,7 @@ async function handleAdd() {
 .dpc-time { font-size: 12px; color: var(--text-muted); }
 .dpc-min { font-size: 12px; color: var(--text-secondary); margin-left: auto; }
 .dpc-content { font-size: 13.5px; color: var(--text-primary); word-break: break-word; line-height: 1.5; }
-.record-course { font-size: 12px; color: var(--primary); background: rgba(139,195,74,.12); padding: 2px 8px; border-radius: 999px; }
+.record-course { font-size: 12px; color: var(--primary); background: rgba(var(--signal-rgb),.12); padding: 2px 8px; border-radius: 999px; }
 .dp-empty { font-size: 12.5px; color: var(--text-muted); padding: 8px 0; }
 .dp-add { display: flex; gap: 8px; margin-top: 10px; }
 .dp-add .el-input { flex: 1; }

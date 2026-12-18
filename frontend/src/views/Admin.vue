@@ -95,7 +95,7 @@
 </template>
 
 <script setup>
-import { ref, computed, onMounted, onUnmounted, nextTick } from 'vue'
+import { ref, computed, onMounted, onUnmounted, nextTick, watch } from 'vue'
 import { DataAnalysis, Search, Switch, Delete } from '@element-plus/icons-vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import * as echarts from 'echarts/core'
@@ -103,6 +103,8 @@ import { LineChart, PieChart } from 'echarts/charts'
 import { GridComponent, TooltipComponent, LegendComponent } from 'echarts/components'
 import { CanvasRenderer } from 'echarts/renderers'
 import { getAdminStatsApi, getAdminUsersApi, updateUserRoleApi, deleteUserApi } from '../api/admin'
+import { signalColor, signalAlpha } from '../composables/themeColors'
+import { theme } from '../composables/useTheme'
 
 // 按需注册图表模块，避免把整个 echarts 打进这个页面的 chunk
 echarts.use([LineChart, PieChart, GridComponent, TooltipComponent, LegendComponent, CanvasRenderer])
@@ -131,11 +133,11 @@ const CHAT_LABELS = {
 const metrics = computed(() => {
   const s = stats.value || {}
   return [
-    { icon: '👥', label: '注册用户', value: s.userCount ?? 0, bg: 'rgba(139,195,74,.12)', color: '#8BC34A' },
+    { icon: '👥', label: '注册用户', value: s.userCount ?? 0, bg: 'rgba(var(--signal-rgb),.12)', color: 'var(--signal)' },
     { icon: '🧠', label: '已生成画像', value: s.portraitCount ?? 0, bg: 'rgba(102,187,106,.10)', color: '#66BB6A' },
     { icon: '🎯', label: '四年规划', value: s.planCount ?? 0, bg: 'rgba(168,85,247,.12)', color: '#A855F7' },
     { icon: '📄', label: 'AI 简历', value: s.resumeCount ?? 0, bg: 'rgba(245,165,36,.12)', color: '#F5A524' },
-    { icon: '💬', label: 'AI 对话', value: s.chatCount ?? 0, bg: 'rgba(139,195,74,.10)', color: '#8BC34A' },
+    { icon: '💬', label: 'AI 对话', value: s.chatCount ?? 0, bg: 'rgba(var(--signal-rgb),.10)', color: 'var(--signal)' },
     { icon: '🏅', label: '成长记录', value: s.growthCount ?? 0, bg: 'rgba(239,83,80,.10)', color: '#EF5350' },
     { icon: '📚', label: '课程总数', value: s.courseCount ?? 0, bg: 'rgba(255,255,255,.06)', color: '#B0B5BD' },
     { icon: '🏆', label: '竞赛总数', value: s.competitionCount ?? 0, bg: 'rgba(255,255,255,.06)', color: '#B0B5BD' }
@@ -240,14 +242,14 @@ function renderTrend() {
       smooth: true,
       symbolSize: 6,
       data: trend.map(i => i.count),
-      itemStyle: { color: '#8BC34A' },
-      lineStyle: { color: '#8BC34A', width: 2 },
+      itemStyle: { color: signalColor() },
+      lineStyle: { color: signalColor(), width: 2 },
       areaStyle: {
         color: {
           type: 'linear', x: 0, y: 0, x2: 0, y2: 1,
           colorStops: [
-            { offset: 0, color: 'rgba(139,195,74,.22)' },
-            { offset: 1, color: 'rgba(139,195,74,0)' }
+            { offset: 0, color: signalAlpha('.22') },
+            { offset: 1, color: signalAlpha('0') }
           ]
         }
       }
@@ -272,7 +274,7 @@ function renderChat() {
       textStyle: { color: 'rgba(255,255,255,.45)', fontSize: 11 },
       itemWidth: 8, itemHeight: 8
     },
-    color: ['#8BC34A', '#66BB6A', '#A855F7', '#F5A524', '#4DD0C4'],
+    color: [signalColor(), '#66BB6A', '#A855F7', '#F5A524', '#4DD0C4'],
     series: [{
       type: 'pie',
       radius: ['42%', '66%'],
@@ -299,6 +301,9 @@ onUnmounted(() => {
   if (trendInstance) { trendInstance.dispose(); trendInstance = null }
   if (chatInstance) { chatInstance.dispose(); chatInstance = null }
 })
+
+// 主题切换后重绘两张 echarts 图（颜色是运行时读的真实值）
+watch(theme, async () => { await nextTick(); renderTrend(); renderChat() })
 </script>
 
 <style scoped>

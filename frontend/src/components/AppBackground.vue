@@ -24,6 +24,29 @@
 <script setup>
 import { ref, onMounted, onBeforeUnmount, watch } from 'vue'
 import { useRoute } from 'vue-router'
+import { theme } from '../composables/useTheme'
+
+// 主题色 RGB 分量：canvas 不认 CSS 变量，需要读取计算后的真实值。
+// 主题切换时由 watch(theme) 重读并重绘。
+let SIG = [139, 195, 74]
+function readSignalRgb () {
+  try {
+    const raw = getComputedStyle(document.documentElement).getPropertyValue('--signal-rgb').trim()
+    const parts = raw.split(',').map(v => parseInt(v, 10))
+    if (parts.length === 3 && parts.every(n => !isNaN(n))) SIG = parts
+  } catch (e) { /* 保持上一次值 */ }
+  // 高亮色 = 主题色与白色的混合（节点发光、光脉冲头部）
+  return SIG
+}
+/** rgba 拼接：r,g,b + 透明度 */
+const sig = (a) => `rgba(${SIG[0]},${SIG[1]},${SIG[2]},${a})`
+/** 与白混合后的亮色，用于激活节点 / 脉冲头部 */
+function lightMix (k) {
+  const r = Math.round(SIG[0] + (255 - SIG[0]) * k)
+  const g = Math.round(SIG[1] + (255 - SIG[1]) * k)
+  const b = Math.round(SIG[2] + (255 - SIG[2]) * k)
+  return `${r},${g},${b}`
+}
 
 const TAU = Math.PI * 2
 const LINK = 172          // 连线半径（px）
@@ -201,7 +224,7 @@ function draw (dt) {
       const d2 = dx * dx + dy * dy
       if (d2 > LINK2) continue
       const alpha = Math.min(0.46, act * (1 - d2 / LINK2) * 0.6)
-      ctx.strokeStyle = 'rgba(139,195,74,' + alpha.toFixed(3) + ')'
+      ctx.strokeStyle = sig(alpha.toFixed(3))
       ctx.lineWidth = 1
       ctx.beginPath()
       ctx.moveTo(X[i], Y[i])
@@ -219,8 +242,8 @@ function draw (dt) {
 
     if (act > 0.16) {
       const g = ctx.createRadialGradient(X[i], Y[i], 0, X[i], Y[i], r * 7)
-      g.addColorStop(0, 'rgba(139,195,74,' + (0.3 * act).toFixed(3) + ')')
-      g.addColorStop(1, 'rgba(139,195,74,0)')
+      g.addColorStop(0, sig((0.3 * act).toFixed(3)))
+      g.addColorStop(1, sig(0))
       ctx.fillStyle = g
       ctx.beginPath()
       ctx.arc(X[i], Y[i], r * 7, 0, TAU)
@@ -228,7 +251,7 @@ function draw (dt) {
     }
 
     ctx.fillStyle = act > 0.1
-      ? 'rgba(196,240,150,' + Math.min(1, alpha).toFixed(3) + ')'
+      ? 'rgba(' + lightMix(0.3) + ',' + Math.min(1, alpha).toFixed(3) + ')'
       : 'rgba(255,255,255,' + Math.min(1, alpha).toFixed(3) + ')'
     ctx.beginPath()
     ctx.arc(X[i], Y[i], r, 0, TAU)
@@ -253,8 +276,8 @@ function draw (dt) {
     const ty = ay + (by - ay) * tail
 
     const grad = ctx.createLinearGradient(tx, ty, cx, cy)
-    grad.addColorStop(0, 'rgba(139,195,74,0)')
-    grad.addColorStop(1, 'rgba(200,242,150,.85)')
+    grad.addColorStop(0, sig(0))
+    grad.addColorStop(1, 'rgba(' + lightMix(0.45) + ',.85)')
     ctx.strokeStyle = grad
     ctx.lineWidth = 1.4
     ctx.beginPath()
@@ -262,7 +285,7 @@ function draw (dt) {
     ctx.lineTo(cx, cy)
     ctx.stroke()
 
-    ctx.fillStyle = 'rgba(226,255,190,.95)'
+    ctx.fillStyle = 'rgba(' + lightMix(0.6) + ',.95)'
     ctx.beginPath()
     ctx.arc(cx, cy, 1.6, 0, TAU)
     ctx.fill()
@@ -322,6 +345,7 @@ function onResize () {
 
 onMounted(() => {
   reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  readSignalRgb()
   resize()
   if (reduced) {
     draw(0)
@@ -331,6 +355,13 @@ onMounted(() => {
   window.addEventListener('resize', onResize)
   document.addEventListener('visibilitychange', onVisibility)
   raf = requestAnimationFrame(tick)
+})
+
+// 切换主题时重新读取主色并重绘一帧（reduce-motion 下也能即时换色）
+watch(theme, () => {
+  readSignalRgb()
+  if (reduced) draw(0)
+  else surge()
 })
 
 onBeforeUnmount(() => {
@@ -355,7 +386,7 @@ watch(() => route.path, () => {
   z-index: 0;
   overflow: hidden;
   pointer-events: none;
-  background: #030303;
+  background: var(--void);
 }
 
 /* 极缓的三团光雾：给纯黑一点色温层次，不参与重绘（纯 transform 动画） */
@@ -368,19 +399,19 @@ watch(() => route.path, () => {
 .ab-a {
   width: 78vw; height: 78vw;
   left: -26vw; top: -30vw;
-  background: radial-gradient(circle, rgba(139, 195, 74, .16) 0%, rgba(139, 195, 74, 0) 66%);
+  background: radial-gradient(circle, rgba(var(--signal-rgb), .16) 0%, rgba(var(--signal-rgb), 0) 66%);
   animation: ab-drift-a 34s ease-in-out infinite alternate;
 }
 .ab-b {
   width: 64vw; height: 64vw;
   right: -22vw; top: 14vh;
-  background: radial-gradient(circle, rgba(64, 145, 120, .13) 0%, rgba(64, 145, 120, 0) 66%);
+  background: radial-gradient(circle, rgba(var(--signal-rgb), .13) 0%, rgba(var(--signal-rgb), 0) 66%);
   animation: ab-drift-b 47s ease-in-out infinite alternate;
 }
 .ab-c {
   width: 60vw; height: 60vw;
   left: 22vw; bottom: -30vw;
-  background: radial-gradient(circle, rgba(139, 195, 74, .1) 0%, rgba(139, 195, 74, 0) 70%);
+  background: radial-gradient(circle, rgba(var(--signal-rgb), .1) 0%, rgba(var(--signal-rgb), 0) 70%);
   animation: ab-drift-c 59s ease-in-out infinite alternate;
 }
 
