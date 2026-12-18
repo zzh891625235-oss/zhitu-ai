@@ -175,6 +175,7 @@ data: 第二行内容
 | 设计点 | 说明 |
 | --- | --- |
 | 设计系统统一 | `assets/style.css` 定义深色玻璃主题变量；早期各页面从不同模板拼来，引用了大量未定义变量（导致文字看不见），已通过「兼容别名层」统一收口 |
+| 多主题系统 | `useTheme` 定义 5 套主题（深林绿 / 明亮白 / 海雾蓝 / 星尘紫 / 落日橙），给 `<html>` 加 `theme-*` class 切换 CSS 变量；`--signal-rgb` / `--surface-rgb` 让全站主色与玻璃底色温随主题联动；`AppBackground` 画布与 ECharts 图表运行时读真实色值并随主题重绘；顶栏 T 恤「皮肤」图标打开主题面板，选择存 localStorage |
 | 路由级分包 | 所有页面 `() => import(...)`，Vite 自动按页面切 chunk |
 | ECharts 按需引入 | 只注册 `RadarChart + RadarComponent + TooltipComponent + CanvasRenderer`，避免把整个 echarts 打进首屏 |
 | 图表生命周期 | `resize` 监听只在 `onMounted` 注册一次，`onUnmounted` 移除并销毁实例，避免内存泄漏 |
