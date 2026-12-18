@@ -50,9 +50,7 @@
           <!-- 主题选择：点开面板挑主题（深林绿 / 明亮白 / 海雾蓝 / 星尘紫 / 落日橙） -->
           <el-popover placement="bottom-end" :width="300" trigger="click" v-model:visible="themePanelVisible">
             <template #reference>
-              <div class="icon-btn theme-btn" title="选择主题">
-                <el-icon :size="16"><Sunny /></el-icon>
-              </div>
+              <div class="icon-btn theme-btn theme-text" title="选择皮肤">皮肤</div>
             </template>
             <div class="thp-panel">
               <div class="thp-head">选择主题</div>
@@ -126,7 +124,7 @@
 import { ref, computed, onMounted, onUnmounted, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useUserStore } from '../stores/user'
-import { Setting, User, Edit, SwitchButton, Bell, DataAnalysis, Sunny, Check } from '@element-plus/icons-vue'
+import { Setting, User, Edit, SwitchButton, Bell, DataAnalysis, Check } from '@element-plus/icons-vue'
 import { getNotificationsApi, getUnreadCountApi, markReadApi, markAllReadApi } from '../api/notification'
 import { getProfileApi } from '../api/profile'
 import { theme, THEMES, applyTheme } from '../composables/useTheme'
@@ -271,6 +269,8 @@ function handleLogout() {
 .icon-btn:hover{color: var(--white);background:rgba(255,255,255,.04)}
 .notify-btn{cursor:pointer}
 .theme-btn{cursor:pointer}
+/* 主题按钮改成「皮肤」文字标签：宽度自适应、小号文字、与其他图标按钮同一高度 */
+.theme-btn.theme-text{width:auto;padding:0 9px;font-size:12px;font-weight:500;letter-spacing:.04em;line-height:1;white-space:nowrap;color:var(--mist)}
 .badge{position:absolute;top:1px;right:1px;min-width:14px;height:14px;padding:0 3px;border-radius:7px;background:#EF5350;color:#fff;font-size:9px;line-height:14px;text-align:center;font-weight:600}
 .user-chip{display:flex;align-items:center;gap:6px;cursor:pointer;padding:2px 8px 2px 2px;border-radius:16px;font-size:13px;color:var(--mist);transition:all var(--transition)}
 .user-chip:hover{background:rgba(255,255,255,.04);color: var(--white)}
