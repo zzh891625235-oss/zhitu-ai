@@ -2,10 +2,38 @@
   <div class="settings-page">
     <div class="page-hero">
       <h1>API 设置</h1>
-      <p>每个账号用自己的 Key，按账号隔离；不填则使用系统默认 Key 或规则编排模式</p>
+      <p>全站 AI 能力共用的大模型接口，按账号隔离；不填则使用系统默认 Key 或本地规则编排模式</p>
     </div>
 
     <el-card shadow="never" class="settings-card">
+      <div class="scope-guide">
+        <div class="sg-head">
+          <span class="sg-ico">🧭</span>
+          <div>
+            <b>这个设置的作用与影响范围</b>
+            <p>这里配置的是<b>全站 AI 能力共用</b>的大模型接口，<b>不只对 AI 助手生效</b>——凡是"智能生成 / 智能分析"的功能都走它。</p>
+          </div>
+        </div>
+        <div class="sg-section-title">✅ 会使用这个 Key 的功能</div>
+        <div class="sg-chips">
+          <span class="sg-chip">AI 助手对话</span>
+          <span class="sg-chip">AI 成长规划（四年规划）</span>
+          <span class="sg-chip">学习计划生成</span>
+          <span class="sg-chip">竞赛智能推荐</span>
+          <span class="sg-chip">AI 简历生成</span>
+          <span class="sg-chip">学生 AI 画像</span>
+          <span class="sg-chip">证书 / 成绩单图片识别</span>
+        </div>
+        <div class="sg-section-title mute">⛔ 不依赖这个 Key 的功能</div>
+        <div class="sg-chips mute-chips">
+          <span class="sg-chip">专业课程</span>
+          <span class="sg-chip">B站课堂</span>
+          <span class="sg-chip">学习打卡记录</span>
+          <span class="sg-chip">账号与资料管理</span>
+        </div>
+        <p class="sg-foot">上排数据功能不调用大模型，无论是否配置 Key 都能正常使用。演示账号已预先配好 Key 可直接体验；自己注册的新账号需在此填写自己的 Key，或直接使用系统默认额度。</p>
+      </div>
+
       <div class="key-guide">
         <div class="kg-title"><span class="kg-ico">🔑</span>每个账号用自己的 Key，按账号隔离</div>
         <ul>
@@ -199,6 +227,31 @@ async function handleTest() {
 .page-hero p { color: var(--slate-500); margin-top: 6px; font-size: 14px; }
 
 .settings-card { border-radius: var(--radius-lg); margin-bottom: 24px; }
+
+.scope-guide {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 14px 16px;
+  margin-bottom: 18px;
+  background: var(--glass);
+}
+.sg-head { display: flex; gap: 9px; align-items: flex-start; }
+.sg-ico { font-size: 16px; line-height: 1.5; }
+.sg-head b { font-size: 13.5px; color: var(--slate-900); }
+.sg-head p { font-size: 12.5px; line-height: 1.6; color: var(--slate-500); margin: 5px 0 0; }
+.sg-head p b { color: var(--signal); font-weight: 600; }
+.sg-section-title { font-size: 12px; font-weight: 600; color: var(--slate-600, var(--slate-500)); margin: 14px 0 8px; }
+.sg-section-title.mute { color: var(--slate-400); }
+.sg-chips { display: flex; flex-wrap: wrap; gap: 7px; }
+.sg-chip {
+  font-size: 12px; padding: 5px 10px; border-radius: 999px;
+  background: var(--ocean-pale); border: 1px solid rgba(64,158,255,.2); color: var(--signal);
+}
+.mute-chips .sg-chip { background: rgba(127,140,141,.1); border-color: var(--border); color: var(--slate-500); }
+.sg-foot {
+  font-size: 12px; line-height: 1.65; color: var(--slate-500);
+  margin: 14px 0 0; padding-top: 12px; border-top: 1px dashed var(--border);
+}
 
 .key-guide {
   background: var(--ocean-pale); border: 1px solid rgba(64,158,255,.18);
