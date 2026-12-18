@@ -84,23 +84,13 @@
         <span>没有匹配「{{ searchKeyword }}」的资源，换个关键词试试（也可以在 AI 助手里直接问）</span>
       </div>
     </div>
-
-    <div class="bili-note">
-      <el-icon><InfoFilled /></el-icon>
-      <div>
-        <b>为什么是搜索直达而不是固定视频链接？</b>
-        B 站视频会因下架 / 转载导致 BV 号失效。我们为每门课保存「课程名 + UP 主」的精准搜索组合，
-        确保你任何时候点开都能命中正版课程页——评委与同学不会遇到死链。
-        也可以在 <router-link to="/home/assistant">AI 助手</router-link> 里直接问「高数去哪学」，AI 会调用资源库检索并给出可追溯的链接。
-      </div>
-    </div>
   </div>
 </template>
 
 <script setup>
 import { ref, onMounted, watch } from 'vue'
 import { usePagination } from '../composables/usePagination'
-import { VideoPlay, Search, UserFilled, InfoFilled } from '@element-plus/icons-vue'
+import { VideoPlay, Search, UserFilled } from '@element-plus/icons-vue'
 import { getBilibiliCategoriesApi, getBilibiliResourcesApi, getBilibiliRecommendApi } from '../api/bilibili'
 
 const recommendations = ref([])
@@ -238,12 +228,4 @@ onMounted(async () => {
   padding: 40px; color: var(--text-muted); font-size: 13px;
   border: 1px dashed var(--border); border-radius: var(--radius);
 }
-
-.bili-note {
-  display: flex; gap: 10px; padding: 14px 18px; margin-bottom: 40px;
-  font-size: 12.5px; color: var(--text-secondary); line-height: 1.7;
-  background: rgba(255,255,255,.03); border-radius: var(--radius);
-  border: 1px solid var(--border);
-}
-.bili-note a { color: #FF9F69; }
 </style>

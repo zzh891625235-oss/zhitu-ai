@@ -160,6 +160,11 @@ html.theme-light .el-message-box { background: #fff !important; }
 .page-bar .page-info{font-size:12px;color:var(--fog);white-space:nowrap}
 .page-bar .el-pagination{--el-pagination-button-color:var(--mist)}
 .page-bar .el-pager li{font-weight:400}
+/* 深色主题：Element Plus 默认分页按钮是浅底蓝字，与玻璃暗色风格冲突，统一到主题色 */
+.page-bar .el-pagination button,
+.page-bar .el-pager li{background:var(--slate-100) !important;color:var(--mist) !important}
+.page-bar .el-pager li.is-active{background:var(--signal) !important;color:#fff !important}
+.page-bar .el-pagination button:disabled{background:transparent !important;color:var(--fog) !important}
 @media (max-width:820px){.page-bar{gap:8px}.page-bar .page-info{width:100%;text-align:center}}
 
 /* 页面里少数硬编码的浅色玻璃块（tab 栏 / 卡片页脚 / 详情面板） */

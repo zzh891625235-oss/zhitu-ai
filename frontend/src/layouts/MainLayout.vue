@@ -94,6 +94,8 @@
         <transition name="page"><component :is="Component" /></transition>
       </router-view>
     </main>
+
+    <AppFooter />
   </div>
 </template>
 
@@ -106,6 +108,7 @@ import { getNotificationsApi, getUnreadCountApi, markReadApi, markAllReadApi } f
 import { getProfileApi } from '../api/profile'
 import { theme, toggleTheme } from '../composables/useTheme'
 import AppBackground from '../components/AppBackground.vue'
+import AppFooter from '../components/AppFooter.vue'
 
 const route = useRoute()
 const router = useRouter()
