@@ -16,7 +16,7 @@
         <span class="section-sub" v-else>先在个人档案里选择专业，即可获得按专业精确匹配的课程推荐</span>
       </div>
       <div class="card-grid">
-        <div class="bili-card rec" v-for="r in recommendations" :key="'rec-' + r.id">
+        <div class="bili-card rec" v-for="r in pagedRecommendations" :key="'rec-' + r.id">
           <div class="card-top">
             <el-tag size="small" effect="dark" class="cat-tag">{{ r.category }}</el-tag>
             <el-tag :type="diffTag(r.difficulty)" size="small" effect="plain">{{ diffLabel(r.difficulty) }}</el-tag>
@@ -33,6 +33,12 @@
             <a :href="r.url" target="_blank" rel="noopener" class="go-btn">去B站学习 ↗</a>
           </div>
         </div>
+      </div>
+      <!-- 推荐区分页：每页 6 张 -->
+      <div class="page-bar" v-if="recTotal > 6">
+        <span class="page-info">共 {{ recTotal }} 门推荐 · 第 {{ recCurrentPage }} / {{ recPageCount }} 页</span>
+        <el-pagination v-model:current-page="recCurrentPage" :page-size="6" :total="recTotal"
+          layout="prev, pager, next" background size="default" />
       </div>
     </div>
 
@@ -79,7 +85,7 @@
         <el-pagination v-model:current-page="biliCurrentPage" :page-size="pageSize" :total="biliTotal"
           layout="prev, pager, next" background size="default" />
       </div>
-      <div class="empty-tip" v-else>
+      <div class="empty-tip" v-if="!resources.length">
         <el-icon><Search /></el-icon>
         <span>没有匹配「{{ searchKeyword }}」的资源，换个关键词试试（也可以在 AI 助手里直接问）</span>
       </div>
@@ -103,7 +109,13 @@ const exactPicked = ref(0)
 const activeCategory = ref('')
 const searchKeyword = ref('')
 
-// 分页：每页 6 张资源卡片；资源随搜索/分类重新加载后回到第 1 页
+// 分页：推荐区与资源库都每页 6 张；源列表变化后回到第 1 页
+const {
+  currentPage: recCurrentPage, total: recTotal, pageCount: recPageCount,
+  paged: pagedRecommendations, resetPage: resetRecPage
+} = usePagination(recommendations, 6)
+watch(recommendations, resetRecPage)
+
 const {
   currentPage: biliCurrentPage, pageSize, total: biliTotal, pageCount: biliPageCount,
   paged: pagedResources, resetPage: resetBiliPage
