@@ -44,8 +44,8 @@
         <div class="track-line"></div>
         <div class="track-progress" :style="{ height: totalProgress + '%' }"></div>
 
-        <!-- 按行排布：两张卡片占一行，行高由内容撑开，课程再多也不会互相压叠 -->
-        <div class="course-node" v-for="(course, idx) in courses" :key="course.id"
+        <!-- 按行排布：两张卡片占一行，行高由内容撑开；分页后每页最多 6 张 -->
+        <div class="course-node" v-for="(course, idx) in pagedCourses" :key="course.id"
           :class="[statusClass(course), 'pos-' + (idx % 2)]"
           :style="{ '--row': Math.floor(idx / 2) + 1 }">
           <!-- 连接点 -->
@@ -73,6 +73,12 @@
             <div class="card-status-dot" v-else-if="course.progress > 0"></div>
           </div>
         </div>
+      </div>
+      <!-- 分页：每页 6 张课程卡片 -->
+      <div class="page-bar" v-if="courseTotal > pageSize">
+        <span class="page-info">共 {{ courseTotal }} 门课程 · 第 {{ courseCurrentPage }} / {{ coursePageCount }} 页</span>
+        <el-pagination v-model:current-page="courseCurrentPage" :page-size="pageSize" :total="courseTotal"
+          layout="prev, pager, next" background size="default" />
       </div>
     </div>
 
@@ -103,12 +109,17 @@
 
 <script setup>
 import { ref, computed, onMounted } from 'vue'
+import { usePagination } from '../composables/usePagination'
 import { Reading, InfoFilled } from '@element-plus/icons-vue'
 import { getCoursesApi, updateProgressApi } from '../api/course'
 import { getProfileApi } from '../api/profile'
 import { ElMessage } from 'element-plus'
 
 const courses = ref([])
+// 分页：每页 6 张课程卡片
+const {
+  currentPage: courseCurrentPage, pageSize, total: courseTotal, pageCount: coursePageCount, paged: pagedCourses
+} = usePagination(courses, 6)
 const dialogVisible = ref(false)
 const selectedCourse = ref(null)
 const sliderProgress = ref(0)

@@ -1,0 +1,1 @@
+import{r as n}from"./request-DJygXpTn.js";function e(t={}){return n.get("/competitions",{params:t})}function p(){return n.get("/competition-plan")}function r(t,i){return n.post("/competition-plan",{competitionId:t,grade:i})}function a(t){return n.delete(`/competition-plan/${t}`)}export{e as a,p as g,r as j,a as r};

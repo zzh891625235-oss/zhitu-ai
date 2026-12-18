@@ -1,1 +1,0 @@
-import{r as t}from"./request-CqoGPl13.js";const n=12e4;function a(){return t.post("/ai/generate-plan",null,{timeout:n})}function i(){return t.get("/plan/four-year")}function p(e){return t.post("/plan/four-year/competitions/refresh",{grade:e},{timeout:n})}function u(e,r){return t.put("/plan/four-year/competitions",{grade:e,competitions:r})}export{a,i as g,p as r,u};

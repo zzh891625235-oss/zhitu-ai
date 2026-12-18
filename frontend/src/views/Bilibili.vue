@@ -60,7 +60,7 @@
       </div>
 
       <div class="card-grid" v-if="resources.length">
-        <div class="bili-card" v-for="r in resources" :key="r.id">
+        <div class="bili-card" v-for="r in pagedResources" :key="r.id">
           <div class="card-top">
             <el-tag size="small" effect="plain" class="cat-tag">{{ r.category }}</el-tag>
             <el-tag :type="diffTag(r.difficulty)" size="small" effect="plain">{{ diffLabel(r.difficulty) }}</el-tag>
@@ -72,6 +72,12 @@
             <a :href="r.url" target="_blank" rel="noopener" class="go-btn">去B站学习 ↗</a>
           </div>
         </div>
+      </div>
+      <!-- 分页：每页 6 张资源卡片 -->
+      <div class="page-bar" v-if="biliTotal > pageSize">
+        <span class="page-info">共 {{ biliTotal }} 个学习资源 · 第 {{ biliCurrentPage }} / {{ biliPageCount }} 页</span>
+        <el-pagination v-model:current-page="biliCurrentPage" :page-size="pageSize" :total="biliTotal"
+          layout="prev, pager, next" background size="default" />
       </div>
       <div class="empty-tip" v-else>
         <el-icon><Search /></el-icon>
@@ -92,7 +98,8 @@
 </template>
 
 <script setup>
-import { ref, onMounted } from 'vue'
+import { ref, onMounted, watch } from 'vue'
+import { usePagination } from '../composables/usePagination'
 import { VideoPlay, Search, UserFilled, InfoFilled } from '@element-plus/icons-vue'
 import { getBilibiliCategoriesApi, getBilibiliResourcesApi, getBilibiliRecommendApi } from '../api/bilibili'
 
@@ -105,6 +112,13 @@ const exactTotal = ref(0)
 const exactPicked = ref(0)
 const activeCategory = ref('')
 const searchKeyword = ref('')
+
+// 分页：每页 6 张资源卡片；资源随搜索/分类重新加载后回到第 1 页
+const {
+  currentPage: biliCurrentPage, pageSize, total: biliTotal, pageCount: biliPageCount,
+  paged: pagedResources, resetPage: resetBiliPage
+} = usePagination(resources, 6)
+watch(resources, resetBiliPage)
 
 function diffTag(d) {
   if (d === 'BEGINNER') return 'success'

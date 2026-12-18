@@ -71,7 +71,7 @@
       </div>
 
       <div class="comp-grid">
-        <div class="comp-card" v-for="comp in filteredComps" :key="comp.id" :class="'diff-' + comp.difficulty">
+        <div class="comp-card" v-for="comp in pagedComps" :key="comp.id" :class="'diff-' + comp.difficulty">
           <div class="card-accent" :class="'diff-' + comp.difficulty"></div>
           <div class="card-body">
             <div class="card-header-row">
@@ -127,6 +127,13 @@
             </div>
           </div>
         </div>
+      </div>
+
+      <!-- 分页：每页 6 张卡片，筛选条件变化自动回到第一页 -->
+      <div class="page-bar" v-if="compTotal > pageSize">
+        <span class="page-info">共 {{ compTotal }} 场竞赛 · 第 {{ compCurrentPage }} / {{ compPageCount }} 页</span>
+        <el-pagination v-model:current-page="compCurrentPage" :page-size="pageSize" :total="compTotal"
+          layout="prev, pager, next" background size="default" />
       </div>
     </template>
 
@@ -220,8 +227,9 @@
 </template>
 
 <script setup>
-import { ref, computed, onMounted } from 'vue'
+import { ref, computed, onMounted, watch } from 'vue'
 import { useRoute } from 'vue-router'
+import { usePagination } from '../composables/usePagination'
 import { TrophyBase, Search, Calendar, Timer, List, MagicStick, Link, Loading, InfoFilled, Promotion, ArrowRight } from '@element-plus/icons-vue'
 import { getCompetitionsApi, getCompetitionPlanApi, joinCompetitionPlanApi, removeCompetitionPlanApi } from '../api/competition'
 import { recommendCompetitionsApi } from '../api/recommend'
@@ -286,6 +294,14 @@ const filteredComps = computed(() => competitions.value.filter(c => {
   if (filterDiff.value && c.difficulty !== filterDiff.value) return false
   return true
 }))
+
+// 分页：每页 6 张卡片
+const {
+  currentPage: compCurrentPage, pageSize, total: compTotal, pageCount: compPageCount,
+  paged: pagedComps, resetPage: resetCompPage
+} = usePagination(filteredComps, 6)
+// 任一筛选条件变化时回到第 1 页，避免停在第 3 页却只剩 1 条
+watch([searchText, filterType, filterDiff, onlyMatch, onlyOpen], resetCompPage)
 
 // 类型下拉从后端返回的竞赛数据里派生，保证任何类型都能被筛到（数据库里已有 20+ 种类型）
 const typeOptions = computed(() => {

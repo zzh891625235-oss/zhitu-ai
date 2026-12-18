@@ -47,6 +47,11 @@
             </div>
           </el-popover>
 
+          <!-- 深浅主题切换：默认深色，点一下切到浅色并记住选择 -->
+          <div class="icon-btn theme-btn" :title="theme === 'light' ? '切换到深色主题' : '切换到浅色主题'" @click="onToggleTheme">
+            <el-icon :size="16"><Moon v-if="theme === 'dark'" /><Sunny v-else /></el-icon>
+          </div>
+
           <!-- 管理员入口：仅 ADMIN 角色可见，后端 /api/admin/** 也会二次校验 -->
           <router-link v-if="isAdmin" to="/home/admin" class="icon-btn" title="管理后台">
             <el-icon :size="15"><DataAnalysis /></el-icon>
@@ -96,9 +101,10 @@
 import { ref, computed, onMounted, onUnmounted, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useUserStore } from '../stores/user'
-import { Setting, User, Edit, SwitchButton, Bell, DataAnalysis } from '@element-plus/icons-vue'
+import { Setting, User, Edit, SwitchButton, Bell, DataAnalysis, Sunny, Moon } from '@element-plus/icons-vue'
 import { getNotificationsApi, getUnreadCountApi, markReadApi, markAllReadApi } from '../api/notification'
 import { getProfileApi } from '../api/profile'
+import { theme, toggleTheme } from '../composables/useTheme'
 import AppBackground from '../components/AppBackground.vue'
 
 const route = useRoute()
@@ -187,6 +193,10 @@ function formatNotifyTime(value) {
   return String(value).replace('T', ' ').substring(5, 16)
 }
 
+function onToggleTheme() {
+  toggleTheme()
+}
+
 function handleLogout() {
   userStore.logout()
   router.push('/')
@@ -232,6 +242,7 @@ function handleLogout() {
 .icon-btn{width:30px;height:30px;border-radius:6px;display:flex;align-items:center;justify-content:center;color:var(--mist);transition:all var(--transition);position:relative}
 .icon-btn:hover{color:#fff;background:rgba(255,255,255,.04)}
 .notify-btn{cursor:pointer}
+.theme-btn{cursor:pointer}
 .badge{position:absolute;top:1px;right:1px;min-width:14px;height:14px;padding:0 3px;border-radius:7px;background:#EF5350;color:#fff;font-size:9px;line-height:14px;text-align:center;font-weight:600}
 .user-chip{display:flex;align-items:center;gap:6px;cursor:pointer;padding:2px 8px 2px 2px;border-radius:16px;font-size:13px;color:var(--mist);transition:all var(--transition)}
 .user-chip:hover{background:rgba(255,255,255,.04);color:#fff}

@@ -6,6 +6,10 @@ import * as ElementPlusIconsVue from '@element-plus/icons-vue'
 import App from './App.vue'
 import router from './router'
 import './assets/style.css'
+import { initTheme } from './composables/useTheme'
+
+// 挂载前恢复用户主题偏好，避免首屏先闪一下深色再切到浅色
+initTheme()
 
 const app = createApp(App)
 app.use(createPinia())
