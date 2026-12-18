@@ -5,8 +5,19 @@
       <p>{{ majorName ? `${majorName} · 为你精选的 B 站公开课` : '为你的专业精选的 B 站公开课' }}</p>
     </div>
 
+    <!-- 标签切换：与竞赛中心一致的「全部 / AI智能推荐」分段控件 -->
+    <div class="tab-bar">
+      <div class="tab-item" :class="{ active: activeTab === 'all' }" @click="activeTab = 'all'">
+        <el-icon><List /></el-icon> 全部课程
+      </div>
+      <div class="tab-item" :class="{ active: activeTab === 'ai' }" @click="switchToAI">
+        <el-icon><MagicStick /></el-icon> AI智能推荐
+        <span class="tab-badge" v-if="recommendations.length">{{ recommendations.length }}</span>
+      </div>
+    </div>
+
     <!-- 为你推荐 -->
-    <div v-if="recommendations.length" class="section">
+    <div v-if="activeTab === 'ai'" class="section">
       <div class="section-head">
         <h2><span class="spark">✦</span> 按你的专业推荐</h2>
         <span class="section-sub" v-if="majorName">
@@ -15,7 +26,7 @@
         </span>
         <span class="section-sub" v-else>先在个人档案里选择专业，即可获得按专业精确匹配的课程推荐</span>
       </div>
-      <div class="card-grid">
+      <div class="card-grid" v-if="recommendations.length">
         <div class="bili-card rec" v-for="r in pagedRecommendations" :key="'rec-' + r.id">
           <div class="card-top">
             <el-tag size="small" effect="dark" class="cat-tag">{{ r.category }}</el-tag>
@@ -40,10 +51,14 @@
         <el-pagination v-model:current-page="recCurrentPage" :page-size="6" :total="recTotal"
           layout="prev, pager, next" background size="default" />
       </div>
+      <div class="empty-tip" v-if="!recommendations.length">
+        <el-icon><MagicStick /></el-icon>
+        <span>先在个人档案里选择专业，就能获得按专业精确匹配的课程推荐</span>
+      </div>
     </div>
 
     <!-- 全部资源 -->
-    <div class="section">
+    <div v-else class="section">
       <div class="section-head">
         <h2>全部公开课资源库</h2>
         <span class="section-sub">共 {{ totalCount }} 门 · 覆盖全部 175 个专业 · 链接直达 B 站搜索，课程名+UP主精准命中</span>
@@ -96,8 +111,11 @@
 <script setup>
 import { ref, onMounted, watch } from 'vue'
 import { usePagination } from '../composables/usePagination'
-import { VideoPlay, Search, UserFilled } from '@element-plus/icons-vue'
+import { VideoPlay, Search, UserFilled, List, MagicStick } from '@element-plus/icons-vue'
 import { getBilibiliCategoriesApi, getBilibiliResourcesApi, getBilibiliRecommendApi } from '../api/bilibili'
+
+const activeTab = ref('all')
+function switchToAI() { activeTab.value = 'ai' }
 
 const recommendations = ref([])
 const resources = ref([])
@@ -184,6 +202,23 @@ onMounted(async () => {
 .page-hero { text-align: center; padding: 36px 0 20px; }
 .page-hero h1 { font-size: 26px; font-weight: 700; display: flex; align-items: center; justify-content: center; gap: 10px; }
 .page-hero p { color: var(--text-secondary); margin-top: 6px; font-size: 14px; }
+
+/* 标签切换：与竞赛中心一致的分段控件 */
+.tab-bar {
+  display: inline-flex; gap: 4px; padding: 4px; margin-bottom: 26px;
+  border: 1px solid var(--border); border-radius: var(--radius-lg); background: rgba(127,127,127,.06);
+}
+.tab-item {
+  display: flex; align-items: center; gap: 6px; cursor: pointer; user-select: none;
+  padding: 9px 20px; border-radius: 10px; font-size: 14px; font-weight: 500;
+  color: var(--text-secondary); transition: all .2s;
+}
+.tab-item.active { background: var(--glass); color: var(--primary); box-shadow: var(--shadow-sm); font-weight: 600; }
+.tab-item:hover:not(.active) { color: var(--text); }
+.tab-badge {
+  background: var(--primary); color: #fff; border-radius: 10px;
+  padding: 1px 7px; font-size: 11px; font-weight: 600;
+}
 
 .section { margin-bottom: 40px; }
 .section-head { display: flex; align-items: baseline; gap: 12px; margin-bottom: 16px; flex-wrap: wrap; }
