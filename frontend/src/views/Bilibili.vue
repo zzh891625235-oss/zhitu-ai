@@ -53,7 +53,8 @@
       </div>
       <div class="empty-tip" v-if="!recommendations.length">
         <el-icon><MagicStick /></el-icon>
-        <span>先在个人档案里选择专业，就能获得按专业精确匹配的课程推荐</span>
+        <span v-if="majorName">暂无与你专业匹配的推荐课程，可以切到「全部课程」自由搜索</span>
+        <span v-else>先在个人档案里选择专业，就能获得按专业精确匹配的课程推荐</span>
       </div>
     </div>
 
@@ -203,17 +204,13 @@ onMounted(async () => {
 .page-hero h1 { font-size: 26px; font-weight: 700; display: flex; align-items: center; justify-content: center; gap: 10px; }
 .page-hero p { color: var(--text-secondary); margin-top: 6px; font-size: 14px; }
 
-/* 标签切换：与竞赛中心一致的分段控件 */
-.tab-bar {
-  display: inline-flex; gap: 4px; padding: 4px; margin-bottom: 26px;
-  border: 1px solid var(--border); border-radius: var(--radius-lg); background: rgba(127,127,127,.06);
-}
+/* 标签切换：与竞赛中心完全一致的分段控件（居中、配色、尺寸一致） */
+.tab-bar { display: flex; justify-content: center; gap: 4px; margin-bottom: 28px; background: rgba(255,255,255,.04); border-radius: 12px; padding: 4px; width: fit-content; margin-left: auto; margin-right: auto; }
 .tab-item {
-  display: flex; align-items: center; gap: 6px; cursor: pointer; user-select: none;
-  padding: 9px 20px; border-radius: 10px; font-size: 14px; font-weight: 500;
-  color: var(--text-secondary); transition: all .2s;
+  display: flex; align-items: center; gap: 6px; padding: 10px 22px; border-radius: 10px;
+  cursor: pointer; font-size: 14px; font-weight: 500; color: var(--text-secondary); transition: all .2s;
 }
-.tab-item.active { background: var(--glass); color: var(--primary); box-shadow: var(--shadow-sm); font-weight: 600; }
+.tab-item.active { background: var(--glass); color: var(--primary); box-shadow: var(--shadow-sm); }
 .tab-item:hover:not(.active) { color: var(--text); }
 .tab-badge {
   background: var(--primary); color: #fff; border-radius: 10px;
